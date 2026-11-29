@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.route("**/fonts.g*/**",lambda r:r.abort())
     pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.goto("http://127.0.0.1:%d/index.html"%srv.server_address[1]);pg.wait_for_timeout(600)
-    pg.evaluate("try{localStorage.removeItem('va_blocks_v1')}catch(e){};VG.play('vilasi-blocks');VG.current.paused=true")
+    pg.evaluate("try{localStorage.removeItem('va_blocks_v1')}catch(e){};VG.play('vilasi-blocks').then(()=>{VG.current.paused=true})")
     pg.wait_for_timeout(800)
     step="n=>{const E=VG.current;for(let i=0;i<n;i++)E.step(1/30);}"
     # build a sand column floating in the air, plus gravel on top

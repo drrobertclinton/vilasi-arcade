@@ -36,7 +36,7 @@ with sync_playwright() as p:
         if not page.evaluate("id=>!!VG.byId[id]", gid):
             print("skip (not registered):", gid); continue
         page.evaluate("window.VG_AUTOPILOT=true")
-        page.evaluate("([id,l])=>{VG.play(id,l);VG.current.paused=true;}", [gid, level])
+        page.evaluate("async ([id,l])=>{await VG.play(id,l);VG.current.paused=true;}", [gid, level])
         page.evaluate("""([sec,cp,ct])=>{const E=VG.current;for(let i=0;i<sec*30;i++){try{E.step(1/30);}catch(e){break;}}
           if(cp){E.camera.position.set(cp[0],cp[1],cp[2]);E.camera.lookAt(ct[0],ct[1],ct[2]);if(E.sky)E.sky.position.copy(E.camera.position);
             if(E.shadows){const c=E.sun.shadow.camera;c.left=c.bottom=-150;c.right=c.top=150;c.far=500;c.updateProjectionMatrix();E.sun.target.position.set(ct[0],ct[1],ct[2]);E.sun.position.set(ct[0]+E.sunDir.x*220,ct[1]+E.sunDir.y*220,ct[2]+E.sunDir.z*220);E.sun.target.updateMatrixWorld();}}

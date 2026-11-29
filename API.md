@@ -1,6 +1,6 @@
 # Vilasi Arcade: how to write a game
 
-A game is ONE file, `games/<id>.js`, that calls `VG.register({...})`. The engine (`engine.js`, read it, it is short)
+A game is ONE file, `games/<id>.js`, that calls `VG.register({...})`, plus one entry in `registry.js` (same id, name, tagline, color, levels, howTo; the menu reads it before the game file is loaded; the game file's values win once it loads). The engine (`engine.js`, read it, it is short)
 gives you a box world, characters, bots, tools, projectiles, a camera, input and a HUD. `games/wreck-island.js` is a
 complete working example. Do not edit `engine.js`, `index.html` or another game's file. If the engine truly lacks
 something you need, work around it inside your game file and say so in your final report.

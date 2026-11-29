@@ -10,8 +10,20 @@
 <meta property="og:description" content="Nine free 3D games to play in your browser, on your own or with friends.">
 <meta property="og:image" content="https://vilasiarcade.com/thumbs/rubble-royale.jpg">
 <link rel="icon" href="favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chakra-petch-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/chakra-petch-700.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Bungee';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/bungee-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Bungee';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/bungee.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/chakra-petch-500-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/chakra-petch-500.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-600-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/chakra-petch-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-700-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/chakra-petch-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
 <style>
 :root{
   /* layout: fixed top bar + left rail + tile grid, in the spirit of a mid-2010s game site; one light theme by choice */
@@ -56,6 +68,8 @@ h2{font:700 19px/1.2 var(--body);margin:26px 0 12px}
 .tile{background:var(--card);border:1px solid var(--edge);border-radius:10px;overflow:hidden;text-align:left;padding:0;display:flex;flex-direction:column;transition:transform .12s,box-shadow .12s}
 .tile:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(27,33,80,.16)}
 .thumb{aspect-ratio:16/10;width:100%;display:block;background:#333 center/cover}
+.thumb picture{display:contents}
+.thumb img{width:100%;height:100%;display:block;object-fit:cover}
 .tile .t{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
 .tile strong{font:700 17px/1.2 var(--body);color:var(--ink)}
 .tile span{color:var(--muted);font-size:14px}
@@ -213,19 +227,9 @@ h2{font:700 19px/1.2 var(--body);margin:26px 0 12px}
 <div id="stage"></div>
 <div id="count" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="engine.js?v=20261122j"></script>
-<script src="net.js?v=20261122j"></script>
-<script src="games/vilasi-blocks.js?v=20261125a"></script>
-<script src="games/wreck-island.js?v=20261122j"></script>
-<script src="games/hull-breach.js?v=20261122j"></script>
-<script src="games/nine-rooms.js?v=20261122j"></script>
-<script src="games/rubble-royale.js?v=20261122j"></script>
-<script src="games/skyline-sprint.js?v=20261122j"></script>
-<script src="games/steal-a-creator.js?v=20261122j"></script>
-<script src="games/grow-a-kaiju.js?v=20261122j"></script>
-<script src="games/last-elevator.js?v=20261122j"></script>
-<script src="games/mountain-nights.js?v=20261122j"></script>
+<script src="engine.js?v=20261129a"></script>
+<script src="net.js?v=20261129a"></script>
+<script src="registry.js?v=20261129a"></script>
 <script>
 (function(){
 'use strict';
@@ -244,16 +248,17 @@ VG.onResult=function(id,level,r){var p=prog(id),def=VG.byId[id];
   if(r.win){p.wins++;var s=r.stars==null?1:r.stars;if(!(p.stars[level]>=s))p.stars[level]=s;if(level>=p.unlocked&&level<(def.levels||1))p.unlocked=level+1;}
   store.set('va_progress',progress);};
 VG.onExit=function(){if(VG.net.code)go('friends');else render();};
-function thumbStyle(def){return 'background-image:url(thumbs/'+def.id+'.jpg),linear-gradient(135deg,'+hex(def.color||0x3d8bff)+',#1b2150)';}
+function thumbImg(id,eager){return '<picture><source srcset="thumbs/'+id+'.webp" type="image/webp"><img src="thumbs/'+id+'.jpg" alt="" width="640" height="400" decoding="async"'+(eager?'':' loading="lazy"')+'></picture>';}
+function thumbStyle(def){return 'background-image:linear-gradient(135deg,'+hex(def.color||0x3d8bff)+',#1b2150)';}
 
 function home(filter){
   var list=VG.games.filter(function(g){return !filter||(g.name+' '+g.tagline).toLowerCase().indexOf(filter)>=0;});
   var h='<h1>Games</h1><p class="sub">Pick a game and play. Earn up to three stars on each.</p><div class="grid">';
-  var dashTile='<a class="tile" href="dash/" style="text-decoration:none"><span class="thumb" style="background-image:url(thumbs/vilasi-dash.jpg)"></span><span class="t"><strong>Vilasi Dash</strong><span>Jump to the beat with Blip. Build your own levels.</span></span></a>';
+  var dashTile='<a class="tile" href="dash/" style="text-decoration:none"><span class="thumb">'+thumbImg('vilasi-dash')+'</span><span class="t"><strong>Vilasi Dash</strong><span>Jump to the beat with Blip. Build your own levels.</span></span></a>';
   var dashOn=!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0;
   list.forEach(function(g,gi){var p=prog(g.id),max=3,st=starsOf(g.id);
     if(gi===1&&dashOn){h+=dashTile;dashOn=false;}
-    h+='<button class="tile" type="button" data-game="'+g.id+'"><span class="thumb" style="'+thumbStyle(g)+'"></span><span class="t"><strong>'+esc(g.name)+'</strong><span>'+esc(g.tagline)+'</span>'+
+    h+='<button class="tile" type="button" data-game="'+g.id+'"><span class="thumb" style="'+thumbStyle(g)+'">'+thumbImg(g.id)+'</span><span class="t"><strong>'+esc(g.name)+'</strong><span>'+esc(g.tagline)+'</span>'+
       (g.custom?'':'<span class="meter"><i style="width:'+(st/max*100)+'%"></i></span><span class="lvl"><span>'+st+' / '+max+' stars</span></span>')+'</span></button>';});
   if(dashOn)h+=dashTile;
   h+='</div>';if(!list.length&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0))h+='<p class="sub">No game matches that search.</p>';
@@ -261,12 +266,13 @@ function home(filter){
 }
 function gamePage(id){
   var g=VG.byId[id];if(!g){home();return;}var p=prog(id);
-  var h='<button class="back" type="button" data-go="">&larr; All games</button><div class="gp"><div><span class="thumb" style="'+thumbStyle(g)+'"></span></div><aside><div><h1>'+esc(g.name)+'</h1><p class="sub" style="margin:0">'+esc(g.tagline)+'</p></div>'+
+  var h='<button class="back" type="button" data-go="">&larr; All games</button><div class="gp"><div><span class="thumb" style="'+thumbStyle(g)+'">'+thumbImg(g.id,true)+'</span></div><aside><div><h1>'+esc(g.name)+'</h1><p class="sub" style="margin:0">'+esc(g.tagline)+'</p></div>'+
     '<button class="play" type="button" id="playBtn">PLAY</button><button class="send" type="button" id="withBtn">Play with friends</button>';
   h+=(g.custom?'<p class="note">Your world is saved on this device.</p>':'<p class="note">'+starsOf(id)+' of 3 stars earned. Wins: '+p.wins+'.</p>')+'</aside></div>'+
     '<section class="how"><h2>How to play</h2><ul>'+(g.howTo||[]).map(function(l){return '<li>'+esc(l)+'</li>';}).join('')+'</ul>'+
     '<p class="note">Move with <span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span>, jump with <span class="kbd">Space</span>, aim with the mouse and click to use your tool. Number keys switch tools. On a phone or tablet, drag the left side to move and the right side to look.</p></section>';
   view.innerHTML=h;
+  VG.warm(id);
   document.getElementById('playBtn').addEventListener('click',function(){VG.play(id);});
   document.getElementById('withBtn').addEventListener('click',function(){wantGame=id;if(VG.net.code&&VG.net.isHost())VG.net.pick(id);go('friends');});
 }
@@ -289,7 +295,11 @@ function myPlayer(){
   var h='<h1>My player</h1><p class="sub">Your name floats above your character in every game.</p><div class="form"><label for="pname">Name<input id="pname" maxlength="14" value="'+esc(profile.name)+'"></label><div><strong>Color</strong><div class="swatches" style="margin-top:8px">';
   COLORS.forEach(function(c){h+='<button type="button" data-color="'+c+'" aria-label="Color '+hex(c)+'" style="background:'+hex(c)+'"'+(c===profile.color?' class="on"':'')+'></button>';});
   h+='</div></div><p class="note">Saved on this device.</p></div>';view.innerHTML=h;
-  document.getElementById('pname').addEventListener('input',function(e){profile.name=e.target.value.trim()||'Player';saveProfile();});
+  var nameT=0,nameDirty=false;
+  function flushName(){clearTimeout(nameT);if(nameDirty){nameDirty=false;saveProfile();}}
+  document.getElementById('pname').addEventListener('input',function(e){profile.name=e.target.value.trim()||'Player';nameDirty=true;clearTimeout(nameT);nameT=setTimeout(flushName,300);});
+  document.getElementById('pname').addEventListener('blur',flushName);
+  window.addEventListener('pagehide',flushName);
   view.querySelectorAll('[data-color]').forEach(function(b){b.addEventListener('click',function(){profile.color=+b.getAttribute('data-color');saveProfile();myPlayer();});});
 }
 function saveProfile(){store.set('va_profile',profile);paintMe();VG.net.hello();}
@@ -372,13 +382,16 @@ function render(){
 function go(h){if(route()===h)render();else location.hash=h;}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-go],[data-game]');if(!t)return;
   if(t.hasAttribute('data-game'))go('play-'+t.getAttribute('data-game'));else go(t.getAttribute('data-go'));});
+view.addEventListener('pointerover',function(e){var t=e.target.closest&&e.target.closest('[data-game]');if(t)VG.warm(t.getAttribute('data-game'));});
 document.getElementById('home').addEventListener('click',function(){go('');});
 document.getElementById('me').addEventListener('click',function(){go('my-player');});
-document.getElementById('search').addEventListener('input',function(){if(route()==='')render();else go('');});
+var searchT=0;
+document.getElementById('search').addEventListener('input',function(){clearTimeout(searchT);searchT=setTimeout(function(){if(route()==='')render();else go('');},120);});
 document.getElementById('sound').addEventListener('click',function(){sound=!sound;VG.sfx.on=sound;store.set('va_sound',sound);document.getElementById('soundTxt').textContent='Sound: '+(sound?'on':'off');});
 document.getElementById('soundTxt').textContent='Sound: '+(sound?'on':'off');
 window.addEventListener('hashchange',render);
 paintMe();render();VG.net.init();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
 })();
 </script>
 </body>

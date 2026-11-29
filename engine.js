@@ -1,9 +1,15 @@
 /* Vilasi Arcade engine: one small 3D engine shared by every game.
-   Needs three.js r128 (global THREE). See API.md for how games use it. */
+   Needs three.js r128 (global THREE) once a game starts; the menu does not need it. See API.md for how games use it. */
 (function(){
 'use strict';
-const T=THREE;
-const VG=window.VG={games:[],byId:{},current:null,register(d){this.games.push(d);this.byId[d.id]=d;}};
+/* T is filled from the global THREE by bindThree() when three.js has loaded (it is fetched the first time a game starts) */
+const T={};
+const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+const VG=window.VG={games:[],byId:{},current:null,T,
+  /* menu entries from registry.js: a stub per game (name, tagline, how-to...) plus the file to fetch on first play */
+  meta(list){list.forEach(d=>{const o=this.byId[d.id];if(o){Object.assign(o,d);return;}this.games.push(d);this.byId[d.id]=d;});},
+  /* a game file calls this when it loads; it fills in the stub from registry.js (same object, same menu order) */
+  register(d){const o=this.byId[d.id];if(o){Object.assign(o,d);o._loaded=true;return;}d._loaded=true;this.games.push(d);this.byId[d.id]=d;}};
 const V=(x,y,z)=>new T.Vector3(x||0,y||0,z||0);
 const rand=(a,b)=>a+Math.random()*(b-a);
 const irand=(a,b)=>Math.floor(rand(a,b+1));
@@ -200,7 +206,7 @@ VG.sfx=SFX;
 VG.glowTex=function(){if(VG._gt)return VG._gt;const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(0.35,'rgba(255,255,255,0.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return VG._gt=new T.CanvasTexture(cv);};
 
 /* ---------------------------------------------------------------- characters */
-const SPH=new T.SphereGeometry(1,16,12),CYL=new T.CylinderGeometry(1,1,1,8),BOX=new T.BoxGeometry(1,1,1);
+let SPH,CYL,BOX;
 function part(geo,mat,sx,sy,sz,x,y,z){const m=new T.Mesh(geo,mat);m.scale.set(sx,sy,sz);m.position.set(x,y,z);return m;}
 function makeAvatar(color){
   const g=new T.Group(),c=new T.Color(color);
@@ -605,11 +611,45 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 VG.esc=esc;
 
 /* ---------------------------------------------------------------- start / stop (the hub sets VG.stage, VG.onResult, VG.onExit) */
-VG.play=function(id){
-  const def=VG.byId[id];if(!def)return;if(VG.current){VG.current.dispose();VG.current=null;}
+/* three.js and each game file are fetched the first time they are needed; the menu works without either */
+function bindThree(){if(!window.THREE)throw new Error('three.js did not load');if(T.Vector3)return;Object.assign(T,window.THREE);SPH=new T.SphereGeometry(1,16,12);CYL=new T.CylinderGeometry(1,1,1,8);BOX=new T.BoxGeometry(1,1,1);}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load '+src));};document.head.appendChild(s);});}
+let threeP=null;
+VG.ensureThree=function(){
+  if(T.Vector3)return Promise.resolve();
+  if(!threeP)threeP=(window.THREE?Promise.resolve():loadScript(THREE_URL)).then(bindThree).catch(e=>{threeP=null;throw e;});
+  return threeP;};
+VG.loadGame=function(id){
+  const def=VG.byId[id];if(!def)return Promise.reject(new Error('no game '+id));
+  if(def._loaded)return VG.ensureThree();
+  if(!def._p)def._p=VG.ensureThree().then(()=>loadScript(def.file)).then(()=>{if(!def._loaded)throw new Error('game did not register');}).catch(e=>{def._p=null;throw e;});
+  return def._p;};
+/* start fetching a game in the background (a hint only: it does not run anything) */
+VG.warm=function(id){const def=VG.byId[id];if(!def||def._warm||def._loaded)return;def._warm=1;
+  [def.file,T.Vector3||window.THREE?null:THREE_URL].forEach(u=>{if(!u)return;const l=document.createElement('link');l.rel='prefetch';l.as='script';l.href=u;document.head.appendChild(l);});};
+let loadEl=null;
+function showLoading(on,msg){
+  if(!on){if(loadEl){loadEl.remove();loadEl=null;}return;}
+  if(!loadEl){loadEl=document.createElement('div');loadEl.setAttribute('role','status');loadEl.setAttribute('aria-live','polite');
+    loadEl.style.cssText='position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(27,33,80,.94);color:#fff;font:400 22px/1.2 Bungee,"Arial Black",Impact,sans-serif;letter-spacing:.5px;text-align:center;padding:24px';
+    loadEl.innerHTML='<style>@keyframes vgspin{to{transform:rotate(360deg)}}</style><div style="width:44px;height:44px;border-radius:50%;border:5px solid rgba(255,255,255,.25);border-top-color:#ffc93c;animation:vgspin .9s linear infinite"></div><span></span>';
+    document.body.appendChild(loadEl);}
+  loadEl.lastChild.textContent=msg;}
+let playTok=0;
+function startGame(def){
+  if(VG.current){VG.current.dispose();VG.current=null;}
   const st=VG.stage;st.innerHTML='';st.classList.add('on');SFX.init();
   const P=VG.profile||{};VG.current=new Engine(st,def,{name:P.name,color:P.color});
-  if(VG.onPlay)VG.onPlay(id);
+  if(VG.onPlay)VG.onPlay(def.id);
+}
+VG.play=function(id){
+  const def=VG.byId[id];if(!def)return Promise.resolve();
+  if(def._loaded&&T.Vector3){playTok++;startGame(def);return Promise.resolve();}
+  const tok=++playTok;SFX.init();showLoading(true,'Loading '+def.name+'...');
+  return VG.loadGame(id).then(()=>{showLoading(false);if(tok===playTok)startGame(def);},err=>{
+    console.error(err);if(tok!==playTok){showLoading(false);return;}
+    showLoading(true,'Could not load '+def.name+'. Check your connection and try again.');
+    setTimeout(()=>{if(tok===playTok)showLoading(false);},3500);});
 };
 VG.exit=function(){if(VG.current){VG.current.dispose();VG.current=null;}VG.stage.classList.remove('on');VG.stage.innerHTML='';if(VG.onExit)VG.onExit();};
 })();

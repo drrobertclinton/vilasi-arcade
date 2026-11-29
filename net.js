@@ -3,7 +3,7 @@
    device runs the computer players for all. Everything travels as "presence": a small state object per player. */
 (function(){
 'use strict';
-const VG=window.VG,T=THREE;
+const VG=window.VG,T=VG.T;/* filled from three.js when the first game starts (see VG.ensureThree in engine.js) */
 const V=(x,y,z)=>new T.Vector3(x||0,y||0,z||0);
 let N_sendIdea=null;const SEND=0.07,LETTERS='ABCDEFGHJKLMNPQRSTUVWXYZ';
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -20,11 +20,11 @@ function fakeTransport(){
 }
 /* the website: a small realtime database relays each player's state to the others in the same party */
 const FB_URL='https://vilasi-arcade-default-rtdb.firebaseio.com',FB_SDK='https://www.gstatic.com/firebasejs/10.12.2/';
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s);});}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=false;/* download in parallel, run in the order added */s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s);});}
 let fbDb=null;
 function fbReady(){
   if(fbDb)return Promise.resolve(fbDb);
-  return loadScript(FB_SDK+'firebase-app-compat.js').then(()=>loadScript(FB_SDK+'firebase-database-compat.js')).then(()=>{
+  return Promise.all([loadScript(FB_SDK+'firebase-app-compat.js'),loadScript(FB_SDK+'firebase-database-compat.js')]).then(()=>{
     const app=window.firebase.apps.length?window.firebase.app():window.firebase.initializeApp({databaseURL:FB_URL});fbDb=app.database();return fbDb;});
 }
 function fbTransport(db){
@@ -92,7 +92,9 @@ N.joinPublic=function(){return N.join(N.PUBLIC);};
 N.leave=function(){N.pub=false;N.code=null;N.pt=null;N.go=null;if(N.tr)N.tr.set({pt:null,s:null,ev:null,b:null});N.changed();};
 N.pick=function(id){if(!N.pt||!N.isHost())return;N.pt.g=id;pushPt();N.changed();};
 /* the party leader starts a round for everyone */
-N.start=function(id){if(!N.pt||!N.isHost()||!VG.byId[id])return;if(!N.pub)N.pt.h=1;N.pt.g=id;N.pt.go={g:id,sd:(VG.byId[id].partySeed?(VG.byId[id].partySeed()|0):(Math.random()*2147483647)|0),r:Math.floor(Date.now()/100)%1000000000,m:N.members().map(p=>p.peer).slice(0,12)};N.pt.live=1;pushPt();N.poll();};
+/* the game file is fetched first: some games (Vilasi Blocks) choose the party seed from their own saved data */
+N.start=function(id){const d=VG.byId[id];if(!d)return;if(d._loaded)return startNow(id);VG.loadGame(id).then(()=>startNow(id),()=>startNow(id));};
+function startNow(id){if(!N.pt||!N.isHost()||!VG.byId[id])return;if(!N.pub)N.pt.h=1;N.pt.g=id;N.pt.go={g:id,sd:(VG.byId[id].partySeed?(VG.byId[id].partySeed()|0):(Math.random()*2147483647)|0),r:Math.floor(Date.now()/100)%1000000000,m:N.members().map(p=>p.peer).slice(0,12)};N.pt.live=1;pushPt();N.poll();}
 N.changed=function(){N.sig='';if(N.onChange)N.onChange();};
 
 /* runs four times a second, in the menus and during a round */
@@ -114,7 +116,7 @@ N.poll=function(){
   for(const p of peers){const t=ptOf(p),u=uOf(p);if(t&&t.code)sig+=p.peer+':'+t.code+':'+(t.h?1:0)+':'+(t.g||'')+':'+(t.live?1:0)+':'+u.n+':'+u.c+':'+((p.presence&&p.presence.s)?1:0)+';';}
   if(sig!==N.sig){N.sig=sig;if(N.onChange)N.onChange();}
 };
-N.countdown=function(go){if(N._cd)clearTimeout(N._cd);if(N.onCountdown)N.onCountdown(go,2500);N._cd=setTimeout(()=>{N._cd=null;if(N.onCountdown)N.onCountdown(null);if(!N.code)return;N.session={g:go.g,seed:go.sd,r:go.r,m:Array.isArray(go.m)?go.m:null};VG.play(go.g);},2500);};
+N.countdown=function(go){if(N._cd)clearTimeout(N._cd);VG.loadGame(go.g).catch(()=>{});/* fetch the game during the countdown */if(N.onCountdown)N.onCountdown(go,2500);N._cd=setTimeout(()=>{N._cd=null;if(N.onCountdown)N.onCountdown(null);if(!N.code)return;N.session={g:go.g,seed:go.sd,r:go.r,m:Array.isArray(go.m)?go.m:null};VG.play(go.g);},2500);};
 
 /* ---- one round */
 N.begin=function(E){

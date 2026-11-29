@@ -54,7 +54,7 @@ with sync_playwright() as p:
             print("GAME NOT REGISTERED:", a.game, "| registered:", page.evaluate("VG.games.map(g=>g.id)"))
             print("\n".join(errors)); sys.exit(1)
         if a.auto: page.evaluate("window.VG_AUTOPILOT=true")
-        page.evaluate("([id,l])=>{VG.play(id,l);VG.current.paused=true;}", [a.game, a.level])
+        page.evaluate("async ([id,l])=>{await VG.play(id,l);VG.current.paused=true;}", [a.game, a.level])
         for k in [k for k in a.keys.split(",") if k]:
             page.evaluate("k=>VG.current.input.keys.add(k)", k)
         marks = sorted(float(x) for x in a.at.split(",") if x)
