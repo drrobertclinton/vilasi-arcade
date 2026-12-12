@@ -448,7 +448,7 @@ const help=document.getElementById('help');
 function look(dx,dy){P.yaw-=dx*.0025;P.pitch=Math.max(-1.55,Math.min(1.55,P.pitch-dy*.0025))}
 addEventListener('mousemove',e=>{
  if(locked)look(e.movementX,e.movementY);
- else if(dragging){dragDist+=Math.abs(e.movementX)+Math.abs(e.movementY);look(e.movementX,e.movementY)}
+ else if(dragging){dragDist+=Math.abs(e.movementX)+Math.abs(e.movementY);if(dragDist>8)mine.down=false;look(e.movementX,e.movementY)}
 });
 let btn=0;
 canvas.addEventListener('mousedown',e=>{
@@ -458,7 +458,7 @@ canvas.addEventListener('mousedown',e=>{
  try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}
 });
 addEventListener('mouseup',()=>{
- if(dragging&&!locked&&dragDist<5)act(btn);
+ if(dragging&&!locked&&dragDist<5&&btn!==0)act(btn);
  dragging=false;
 });
 // raycast
@@ -955,7 +955,7 @@ function attack(){
 function tryEat(){const c=cur();if(!c||!FOOD[c.id]||food>=20)return;const f=FOOD[c.id];food=Math.min(20,food+f[0]);sat=Math.min(food,sat+f[1]);c.n--;if(!c.n)SI[hsel-1]=null;renderHB();renderFood()}
 const lightLvl=()=>Math.min(1,Math.max(.2,.5+.9*Math.sin(6.2832*worldT)));
 function act(b){
- if(b===0){if(!attack()&&!locked)mine.auto=!mine.auto;return}
+ if(b===0){attack();return}
  if(b!==2)return;
  if(eyeUse())return;if(!target){tryEat();return}
  const{x,y,z,nx,ny,nz}=target,id=get(x,y,z);
@@ -976,7 +976,8 @@ function act(b){
  if(hits(P.x,P.y,P.z)){B[I(px,py,pz)]=o;return}
  rebuildAround(px,pz);swingT=.25;if(!creative){c.n--;if(!c.n)SI[hsel-1]=null}renderHB();
 }
-canvas.addEventListener('mousedown',e=>{if(e.button===0)mine.down=locked&&!mine.justHit});
+canvas.addEventListener('mousedown',e=>{mine.auto=false;if(e.button===0){if(!locked)attack();mine.down=!mine.justHit}});
+addEventListener('blur',()=>{mine.down=false;mine.auto=false;for(const k in keys)keys[k]=false});
 addEventListener('mouseup',e=>{if(e.button===0)mine.down=false});
 const crackM=new THREE.Mesh(new THREE.BoxGeometry(1.01,1.01,1.01),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));
 crackM.visible=false;scene.add(crackM);
@@ -1041,8 +1042,8 @@ function survUpdate(dt){
  const hw=get(wx,Math.floor(P.y+1.62),wz)===41;
  if(hw){air-=dt;if(air<=0){air=0;drT+=dt;if(drT>=1){drT=0;hurt(2)}}}else{air=Math.min(15,air+dt*4);drT=0}
  feT-=dt;if(feT<=0){feT=.25;renderFood()}
- const it=cur();
- if(!invOpen&&(mine.down||mine.auto)&&target&&target.y>=1){
+ const it=cur();mine.auto=false;
+ if(!invOpen&&!menuOpen&&mine.down&&target&&target.y>=1){
   const id=get(target.x,target.y,target.z),key=target.x+','+target.y+','+target.z;
   if(id===9||id===11||id===12||id===359||id===360){mine.p=0;mine.key=''}
   else{if(key!==mine.key){mine.key=key;mine.p=0}
@@ -1232,7 +1233,8 @@ if(TOUCH){
     if(lookT.hold){mine.down=false}
     else if(lookT.moved<14&&performance.now()-lookT.t0<260&&!invOpen&&!menuOpen){if(!attack()){swingT=.25;act(2)}}
     lookT.id=null;lookT.hold=false}
-  }};
+  }
+  if(!e.touches.length){mine.down=false;mine.auto=false;clearTimeout(lookT.timer);lookT.id=null;lookT.hold=false;joy.id=null;joy.f=joy.s=0;setKnob(0,0)}};
  canvas.addEventListener('touchend',tEnd,{passive:false});canvas.addEventListener('touchcancel',tEnd,{passive:false});
  const tb=(id,dn,up)=>{const el=document.getElementById(id);el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();first();el.classList.add('on');dn()},{passive:false});
   const u=e=>{e.preventDefault();el.classList.remove('on');if(up)up()};el.addEventListener('touchend',u,{passive:false});el.addEventListener('touchcancel',u,{passive:false});return el};

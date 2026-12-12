@@ -273,5 +273,13 @@ rep(" renderer.render(scene,cam);requestAnimationFrame(tick);"," updateHand(dt);
 rep(" rebuildAround(px,pz);if(!creative){c.n--;if(!c.n)SI[hsel-1]=null}renderHB();"," rebuildAround(px,pz);swingT=.25;if(!creative){c.n--;if(!c.n)SI[hsel-1]=null}renderHB();")
 rep("msg('Survival: hold left click to mine · Esc opens the game menu');","if(!SAVED)msg(('ontouchstart' in window)?'Welcome to Vilasi Blocks':'Survival: hold left click to mine · Esc opens the menu');")
 rep(" document.getElementById('hearts').style.display=c?'none':'block';"," document.getElementById('hearts').style.display=c?'none':'flex';")
+
+# ---------- no auto-mining: blocks break only while the button or finger is held
+rep(" if(b===0){if(!attack()&&!locked)mine.auto=!mine.auto;return}"," if(b===0){attack();return}")
+rep("canvas.addEventListener('mousedown',e=>{if(e.button===0)mine.down=locked&&!mine.justHit});","canvas.addEventListener('mousedown',e=>{mine.auto=false;if(e.button===0){if(!locked)attack();mine.down=!mine.justHit}});\naddEventListener('blur',()=>{mine.down=false;mine.auto=false;for(const k in keys)keys[k]=false});")
+rep(" if(dragging&&!locked&&dragDist<5)act(btn);\n dragging=false;"," if(dragging&&!locked&&dragDist<5&&btn!==0)act(btn);\n dragging=false;")
+rep(" else if(dragging){dragDist+=Math.abs(e.movementX)+Math.abs(e.movementY);look(e.movementX,e.movementY)}"," else if(dragging){dragDist+=Math.abs(e.movementX)+Math.abs(e.movementY);if(dragDist>8)mine.down=false;look(e.movementX,e.movementY)}")
+rep("    lookT.id=null;lookT.hold=false}\n  }};","    lookT.id=null;lookT.hold=false}\n  }\n  if(!e.touches.length){mine.down=false;mine.auto=false;clearTimeout(lookT.timer);lookT.id=null;lookT.hold=false;joy.id=null;joy.f=joy.s=0;setKnob(0,0)}};")
+rep(" const it=cur();\n if(!invOpen&&(mine.down||mine.auto)&&target&&target.y>=1){"," const it=cur();mine.auto=false;\n if(!invOpen&&!menuOpen&&mine.down&&target&&target.y>=1){")
 open('blocks/index.html','w').write(s)
 print('ok',len(s))
