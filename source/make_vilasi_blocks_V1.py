@@ -286,5 +286,193 @@ rep(" const it=cur();\n if(!invOpen&&(mine.down||mine.auto)&&target&&target.y>=1
 rep("let last=performance.now();\nfunction tick(now){","let sprint=false,lastW=0;\naddEventListener('keydown',e=>{if(e.code==='KeyW'&&!e.repeat){const n=performance.now();if(n-lastW<300)sprint=true;lastW=n}});\naddEventListener('keyup',e=>{if(e.code==='KeyW')sprint=false});\naddEventListener('blur',()=>{sprint=false});\nlet last=performance.now();\nfunction tick(now){")
 rep(" const sp=4.6,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);"," const running=(sprint||joy.f>.95)&&f>0&&!invOpen,sp=running?6.9:4.6,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);\n {const want=running?80:70;if(Math.abs(cam.fov-want)>.05){cam.fov+=(want-cam.fov)*Math.min(1,dt*10);cam.updateProjectionMatrix()}}\n if(running&&!creative&&P.ground)exh+=dt*.06;")
 rep("WASD move · Space jump","WASD move · Double-tap W to sprint · Space jump")
+
+# ---------- phones and tablets: sharp picture, a layout that fits small screens, and a Sprint button
+rep("canvas{touch-action:none;image-rendering:pixelated}","canvas{touch-action:none}")
+rep("renderer.setPixelRatio(Math.min(devicePixelRatio,2));","renderer.setPixelRatio(Math.min(devicePixelRatio||1,(('ontouchstart' in window)&&Math.min(screen.width,screen.height)<500)?2.5:2));")
+rep("</style>","""/* small screens */
+.touch #hearts{left:calc(10px + env(safe-area-inset-left,0px));right:auto;top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
+.touch #food{left:calc(10px + env(safe-area-inset-left,0px));top:calc(32px + env(safe-area-inset-top,0px));bottom:auto}
+.touch #hearts i,.touch #food i{width:16px;height:16px}
+.touch #name{bottom:calc(74px + env(safe-area-inset-bottom,0px));font-size:13px}
+.touch #msg{font-size:18px;top:22%}
+.touch #boss{top:calc(58px + env(safe-area-inset-top,0px))}
+.touch #hb{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.touch .hs{width:min(46px,9.6vw,11vh);height:min(46px,9.6vw,11vh)}
+.touch #tTip{top:calc(74px + env(safe-area-inset-top,0px));font-size:11px;padding:0 8px}
+#tSprint{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(176px + env(safe-area-inset-bottom,0px));width:84px}
+#tDown{right:calc(112px + env(safe-area-inset-right,0px));bottom:calc(160px + env(safe-area-inset-bottom,0px));width:auto}
+@media(max-height:460px){
+ #tJump{bottom:calc(70px + env(safe-area-inset-bottom,0px));height:58px}#tBow{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+ #tSprint{bottom:calc(136px + env(safe-area-inset-bottom,0px));height:46px}#tDown{bottom:calc(132px + env(safe-area-inset-bottom,0px));height:46px}
+ #joy{bottom:calc(70px + env(safe-area-inset-bottom,0px));width:104px;height:104px}#joyk{left:27px;top:27px}
+ .tb{height:46px}#spanel,#invp{padding:8px}.sl{width:min(38px,8.5vw,9.4vh)}
+}
+@media(max-width:520px){.sl{width:min(42px,9.2vw)}#spanel{padding:8px}.sg{gap:2px}#invgrid{grid-template-columns:repeat(auto-fill,minmax(38px,1fr))}}
+</style>""")
+rep('<button class="tb" id="tDown">Down</button>','<button class="tb" id="tSprint">Sprint</button><button class="tb" id="tDown">Down</button>')
+rep("const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;\nif(TOUCH){","const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;\nlet touchSprint=false;\nif(TOUCH&&window.matchMedia&&matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');\nif(TOUCH){")
+rep(" tb('tDown',()=>{keys.ShiftLeft=true},()=>{keys.ShiftLeft=false});"," tb('tDown',()=>{keys.ShiftLeft=true},()=>{keys.ShiftLeft=false});\n const spB=document.getElementById('tSprint');spB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();first();touchSprint=!touchSprint;spB.classList.toggle('on',touchSprint)},{passive:false});\n setInterval(()=>{spB.classList.toggle('on',touchSprint)},400);")
+rep("const running=(sprint||joy.f>.95)&&f>0&&!invOpen,","const running=(sprint||touchSprint)&&f>0&&!invOpen,")
+rep("Left side: move · Drag: look · Tap: place or use · Hold: mine or attack","Left side: move · Drag: look · Tap: place or use · Hold: mine or attack · Sprint: tap to switch on or off")
+
+# ---------- R key also sprints
+rep("const running=(sprint||touchSprint)&&f>0&&!invOpen,","const running=(sprint||touchSprint||keys.KeyR)&&f>0&&!invOpen,")
+
+# ---------- play with friends
+rep("let SAVED=null,noSave=false;try{SAVED=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(_){SAVED=null}",
+    "let SAVED=null,noSave=false,NET=null;try{SAVED=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(_){SAVED=null}\n"
+    "// joining a friend's party: start from the fresh world (the host sends theirs) and leave your own saved world untouched\n"
+    "const PARTY=((location.search.match(/[?&]party=([A-Za-z0-9]{4})/)||[])[1]||'').toUpperCase(),GUEST=!!PARTY;if(GUEST){SAVED=null;noSave=true}")
+rep("dirtyCh.add(dim+':'+cx+','+cz);build(cx,cz);","dirtyCh.add(dim+':'+cx+','+cz);if(NET&&NET.on)NET.nd.add(dim+':'+cx+','+cz);build(cx,cz);")
+rep(" scene.fog.near=end?20:nth?12:35;scene.fog.far=end?90:nth?65:95;stars.visible=end;dragonG.visible=end&&!dr.gone;\n}",
+    " scene.fog.near=end?20:nth?12:35;scene.fog.far=end?90:nth?65:95;stars.visible=end;dragonG.visible=end&&!dr.gone;\n"
+    " if(NET&&NET.stale[d]&&NET.stale[d].size){for(const k of NET.stale[d]){const q=k.split(',');build(+q[0],+q[1])}NET.stale[d].clear()}\n}")
+rep('<button id="mback" class="sm">Back to Vilasi Arcade</button></div></div>','<div id="mparty"></div><button id="mback" class="sm">Back to Vilasi Arcade</button></div></div>\n<div id="pchip"></div>')
+rep("#tc{display:none}","""#mparty{margin:10px auto 4px;padding:10px 8px;border-top:3px solid #5a4a3a;border-bottom:3px solid #5a4a3a;width:min(280px,76vw);font-size:13px;line-height:1.5}
+#mparty b{font-size:22px;letter-spacing:3px;color:#ffd24a}
+#mparty input{width:92px;height:40px;box-sizing:border-box;border:3px solid #1b1b1b;border-radius:0;background:#fff;color:#1b1b1b;font:700 20px "Courier New",ui-monospace,monospace;text-align:center;text-transform:uppercase;letter-spacing:2px;vertical-align:middle;-webkit-user-select:text;user-select:text}
+#mparty .row{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:8px}
+#mparty .row button{display:inline-block;width:auto;margin:0;padding:9px 16px}
+#pchip{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:4px 10px;background:rgba(0,0,0,.55);border:3px solid #1b1b1b;font-size:12px;display:none;pointer-events:none;z-index:3;white-space:nowrap}
+#tc{display:none}""")
+NETJS = r"""// ---- play with friends: everyone builds in the party starter's world ----
+const DIMS=['over','end','nether'],FB_URL='https://vilasi-arcade-default-rtdb.firebaseio.com',FB_SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+NET={on:false,host:false,code:'',tr:null,nd:new Set(),rb:new Set(),stale:{over:new Set(),end:new Set(),nether:new Set()},shadow:null,q:0,ev:[],last:{},av:new Map(),sendAt:0,need:GUEST,have:new Set(),total:-1,bulk:null,bring:[],status:'',hostSeen:0,modeSet:false,warned:false,count:1,lastKey:'',lastSend:0,joinedAt:0,name:''};
+function netFake(code){
+ const ch=new BroadcastChannel('vb-fakenet-'+code),id='t'+Math.random().toString(36).slice(2,10),others=new Map();
+ ch.onmessage=e=>{const m=e.data;if(!m||m.id===id)return;if(m.bye)others.delete(m.id);else others.set(m.id,{p:m.p,t:performance.now()})};
+ addEventListener('pagehide',()=>{try{ch.postMessage({id,bye:1})}catch(_){}});
+ return{id,others,set(p){ch.postMessage({id,p:JSON.parse(JSON.stringify(p))});return true},leave(){try{ch.postMessage({id,bye:1});ch.close()}catch(_){}}};
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.async=false;s.onload=ok;s.onerror=()=>no(new Error('load '+src));document.head.appendChild(s)})}
+function netFb(code){
+ return Promise.all([loadScript(FB_SDK+'firebase-app-compat.js'),loadScript(FB_SDK+'firebase-database-compat.js')]).then(()=>{
+  const app=window.firebase.apps.length?window.firebase.app():window.firebase.initializeApp({databaseURL:FB_URL}),db=app.database();
+  let id='b';for(let i=0;i<11;i++)id+='abcdefghijklmnopqrstuvwxyz0123456789'[(Math.random()*36)|0];
+  const room=db.ref('p/'+code),ref=room.child(id),others=new Map(),TS=window.firebase.database.ServerValue.TIMESTAMP;let lastD=null;
+  ref.onDisconnect().remove();
+  db.ref('.info/connected').on('value',s=>{if(s.val()){ref.onDisconnect().remove();if(lastD)ref.set({t:TS,d:lastD}).catch(()=>{})}});
+  const up=s=>{if(s.key===id)return;const v=s.val();if(!v||typeof v.d!=='string')return;let p;try{p=JSON.parse(v.d)}catch(_){return}if(p&&typeof p==='object')others.set(s.key,{p,t:performance.now()})};
+  room.on('child_added',up);room.on('child_changed',up);room.on('child_removed',s=>others.delete(s.key));
+  addEventListener('pagehide',()=>{try{ref.remove()}catch(_){}});
+  return{id,others,set(p){let d;try{d=JSON.stringify(p)}catch(_){return false}if(d.length>=6900)return false;lastD=d;ref.set({t:TS,d}).catch(()=>{});return true},
+   leave(){try{room.off();ref.onDisconnect().cancel();ref.remove()}catch(_){}}};
+ });
+}
+const FAKENET=/[?&]fakenet/.test(location.search)&&typeof BroadcastChannel!=='undefined';
+function netStart(code,host){
+ if(NET.on||NET.status==='Connecting...')return;NET.status='Connecting...';renderParty();
+ (FAKENET?Promise.resolve(netFake(code)):Promise.race([netFb(code),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),12000))])).then(tr=>{
+  NET.tr=tr;NET.host=host;NET.code=code;NET.shadow={over:worlds.over.slice(),end:worlds.end.slice(),nether:worlds.nether.slice()};
+  let hsh=0;for(let i=0;i<tr.id.length;i++)hsh=(hsh*31+tr.id.charCodeAt(i))>>>0;NET.name='Player '+(10+hsh%90);
+  NET.status='';NET.joinedAt=performance.now();NET.on=true;renderParty();
+  msg(host?'Party started · the code is '+code:'Joined party '+code+' · loading the world');
+ }).catch(()=>{NET.status='Could not connect. Check the internet and try again.';renderParty()});
+}
+function netLeave(){
+ if(GUEST){location.href=location.pathname+(FAKENET?'?fakenet=1':'');return}
+ if(NET.tr)NET.tr.leave();NET.on=false;NET.tr=null;NET.bulk=null;NET.bring=[];NET.ev=[];NET.nd.clear();
+ for(const [,a] of NET.av)scene.remove(a.g);NET.av.clear();NET.shadow=null;NET.count=1;renderParty();msg('Party ended');
+}
+function netApply(di,i,v){
+ const dn=DIMS[di],A=worlds[dn];i|=0;v|=0;if(!A||i<0||i>=A.length||!(v===0||NAMES[v]!==undefined))return;
+ NET.shadow[dn][i]=v;if(A[i]===v)return;A[i]=v;
+ const x=i%W,z=Math.floor(i/W)%D,cx=Math.floor(x/CS),cz=Math.floor(z/CS),lx=x-cx*CS,lz=z-cz*CS,NX=Math.ceil(W/CS),NZ=Math.ceil(D/CS);
+ NET.rb.add(dn+':'+cx+','+cz);
+ if(lx===0&&cx>0)NET.rb.add(dn+':'+(cx-1)+','+cz);if(lx===CS-1&&cx<NX-1)NET.rb.add(dn+':'+(cx+1)+','+cz);
+ if(lz===0&&cz>0)NET.rb.add(dn+':'+cx+','+(cz-1));if(lz===CS-1&&cz<NZ-1)NET.rb.add(dn+':'+cx+','+(cz+1));
+ dirtyCh.add(dn+':'+cx+','+cz);
+}
+// other players: a simple blocky figure in their own colour, with a name tag
+function netAvatar(id,p){
+ let a=NET.av.get(id);
+ if(!a){
+  let hsh=0;for(let i=0;i<id.length;i++)hsh=(hsh*31+id.charCodeAt(i))>>>0;
+  const col=new THREE.Color().setHSL((hsh%360)/360,.62,.5),mt=new THREE.MeshLambertMaterial({color:col}),dk=new THREE.MeshLambertMaterial({color:0x2b2f3a}),sk=new THREE.MeshLambertMaterial({color:0xd9a273}),hr=new THREE.MeshLambertMaterial({color:col.clone().multiplyScalar(.45)});
+  const g=new THREE.Group(),limbs=[],bx=(w,h,l,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);o.position.set(x,y,z);(par||g).add(o);return o};
+  bx(.52,.72,.28,mt,0,1.1,0);bx(.48,.48,.48,sk,0,1.7,0);bx(.52,.14,.52,hr,0,1.98,0);bx(.08,.08,.02,dk,-.12,1.72,.25);bx(.08,.08,.02,dk,.12,1.72,.25);
+  for(const [sx,y0,m,h] of [[-.14,.74,dk,.74],[.14,.74,dk,.74],[-.37,1.44,mt,.7],[.37,1.44,mt,.7]]){const pv=new THREE.Group();pv.position.set(sx,y0,0);g.add(pv);bx(.22,h,.22,m,0,-h/2,0,pv);limbs.push(pv)}
+  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c2=cv.getContext('2d');c2.fillStyle='rgba(0,0,0,.55)';c2.fillRect(0,8,256,48);c2.fillStyle='#fff';c2.font='700 30px "Courier New",monospace';c2.textAlign='center';c2.textBaseline='middle';
+  c2.fillText(String(p.n||'Player').replace(/[^A-Za-z0-9 ]/g,'').slice(0,12),128,33);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(1.6,.4,1);sp.position.y=2.45;g.add(sp);
+  scene.add(g);a={g,limbs,x:+p.p[0],y:+p.p[1],z:+p.p[2],yaw:+p.p[3]||0,ph:0};NET.av.set(id,a);
+ }
+ a.tx=+p.p[0];a.ty=+p.p[1];a.tz=+p.p[2];a.tyaw=+p.p[3]||0;a.d=p.d|0;
+}
+let netLast=performance.now();
+function netUpdate(){
+ if(!NET.on)return;const now=performance.now(),dt=Math.min(.1,(now-netLast)/1000),tr=NET.tr;netLast=now;
+ let hostP=null,count=1,wants=false;
+ for(const [id,o] of tr.others){
+  if(now-o.t>12000){tr.others.delete(id);continue}
+  const p=o.p;if(!p||p.v!==1||!Array.isArray(p.p))continue;count++;if(p.h)hostP=p;if(p.nd)wants=true;
+  if(o.done!==o.t){o.done=o.t;
+   let lq=NET.last[id]||0;if(Array.isArray(p.ev))for(const e of p.ev){if(!Array.isArray(e)||!(e[0]>lq))continue;lq=e[0];if(e[1]==='b')netApply(e[2],e[3],e[4])}NET.last[id]=lq;
+   if(NET.need&&p.h&&typeof p.bn==='number'){NET.total=p.bn;
+    if(Array.isArray(p.bk))for(const c of p.bk){if(!Array.isArray(c)||NET.have.has(c[0])||!Array.isArray(c[1]))continue;NET.have.add(c[0]);const q=c[1];for(let k=0;k+2<q.length;k+=3)netApply(q[k],q[k+1],q[k+2])}
+    if(NET.have.size>=NET.total){NET.need=false;msg('World loaded · build together!')}}
+   netAvatar(id,p)}
+ }
+ for(const [id,a] of NET.av){
+  if(!tr.others.has(id)){scene.remove(a.g);NET.av.delete(id);continue}
+  const k=Math.min(1,dt*10),ox=a.x,oz=a.z;a.x+=(a.tx-a.x)*k;a.y+=(a.ty-a.y)*k;a.z+=(a.tz-a.z)*k;
+  let dy=a.tyaw-a.yaw;dy=((dy+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;a.yaw+=dy*k;
+  const mv=Math.hypot(a.x-ox,a.z-oz)/Math.max(dt,.001);if(mv>.4)a.ph+=dt*9;const sw=mv>.4?Math.sin(a.ph)*.7:0;
+  a.limbs[0].rotation.x=sw;a.limbs[1].rotation.x=-sw;a.limbs[2].rotation.x=-sw;a.limbs[3].rotation.x=sw;
+  a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.yaw+Math.PI;a.g.visible=DIMS[a.d]===dim;
+ }
+ NET.count=count;
+ if(hostP){NET.hostSeen=now;NET.warned=false;
+  if(!NET.host){if(typeof hostP.w==='number'&&Math.abs(worldT-hostP.w)>.01)worldT=hostP.w;
+   if(!NET.modeSet){NET.modeSet=true;creative=!!hostP.c;document.getElementById('hearts').style.display=creative?'none':'flex';document.getElementById('food').style.display=creative?'none':'block';renderHB()}}
+ }else if(!NET.host&&!NET.warned&&now-(NET.hostSeen||NET.joinedAt)>13000){NET.warned=true;
+  msg(NET.hostSeen?'The party starter left. You can keep building, but it will not be saved.':'Nobody is in a party with the code '+NET.code)}
+ // redraw the parts of the world that changed (a few per frame keeps it smooth)
+ let nb=0;for(const k of NET.rb){if(nb>=4)break;NET.rb.delete(k);const sp=k.split(':'),q=sp[1].split(',');if(sp[0]===dim){build(+q[0],+q[1]);nb++}else NET.stale[sp[0]].add(sp[1])}
+ if(now<NET.sendAt)return;NET.sendAt=now+(count>4?200:120);
+ // blocks changed on this device since the last send
+ let made=0;
+ scan:for(const k of NET.nd){
+  const sp=k.split(':'),cc=sp[1].split(','),cx=+cc[0],cz=+cc[1],A=worlds[sp[0]],S=NET.shadow[sp[0]],di=DIMS.indexOf(sp[0]);
+  for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++){const i=I(x,y,z);
+   if(A[i]!==S[i]){if(made>=80)break scan;S[i]=A[i];NET.ev.push([++NET.q,'b',di,i,A[i],now]);made++}}
+  NET.nd.delete(k);
+ }
+ NET.ev=NET.ev.filter(e=>now-e[5]<3000).slice(NET.bulk?-60:-120);
+ // the party starter sends their whole world to anyone who has just joined
+ if(NET.host){
+  if(wants&&!NET.bulk){saveGame();const L=[];for(const k in CHD){const di=DIMS.indexOf(k.split(':')[0]),q=CHD[k];if(di<0||!Array.isArray(q))continue;for(let j=0;j+1<q.length;j+=2)L.push(di,q[j])}NET.bulk={L,pos:0,seq:0,n:Math.ceil(L.length/2/100)};NET.bring=[]}
+  if(NET.bulk&&!wants){NET.bulk=null;NET.bring=[]}
+  if(NET.bulk&&NET.bulk.n>0){const b=NET.bulk,out=[];for(let j=0;j<100&&b.pos<b.L.length;j++,b.pos+=2){const di=b.L[b.pos],i=b.L[b.pos+1];out.push(di,i,worlds[DIMS[di]][i])}
+   NET.bring.push([b.seq++,out]);NET.bring=NET.bring.slice(-2);if(b.pos>=b.L.length){b.pos=0;b.seq=0}}
+ }
+ const st={v:1,h:NET.host?1:0,n:NET.name,p:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)],d:DIMS.indexOf(dim),ev:NET.ev.map(e=>e.slice(0,5))};
+ if(NET.host){st.w=+worldT.toFixed(2);st.c=creative?1:0;if(NET.bulk){st.bn=NET.bulk.n;st.bk=NET.bring}}
+ if(NET.need)st.nd=1;
+ const key=JSON.stringify(st);if(key===NET.lastKey&&now-NET.lastSend<3000)return;NET.lastKey=key;NET.lastSend=now;
+ if(tr.set(st)===false){NET.bring=NET.bring.slice(-1);NET.ev=NET.ev.slice(-30)}
+}
+const mparty=document.getElementById('mparty'),pchip=document.getElementById('pchip');
+function renderParty(){
+ let h='';
+ if(NET.on)h='Party code<br><b>'+NET.code+'</b><br>'+NET.count+(NET.count===1?' player':' players')+(NET.host?'<br>Friends type this code to join your world.':(NET.need?'<br>Loading the world...':''))+"<div class='row'><button class='sm' data-p='leave'>Leave party</button></div>";
+ else h="Play with friends"+(NET.status?'<br>'+NET.status:'')+"<div class='row'><button class='sm' data-p='start'>Start a party</button></div><div class='row'><input id='pcode' maxlength='4' placeholder='CODE' autocomplete='off' autocapitalize='characters' spellcheck='false'><button class='sm' data-p='join'>Join</button></div>";
+ mparty.innerHTML=h;
+ const inp=document.getElementById('pcode');if(inp){for(const ev of['keydown','keyup','keypress'])inp.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')netJoin()})}
+}
+function netJoin(){const inp=document.getElementById('pcode'),code=String(inp&&inp.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(code.length!==4){NET.status='Type the 4-character code.';renderParty();return}
+ saveGame();location.href=location.pathname+'?party='+code+(FAKENET?'&fakenet=1':'')}
+mparty.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.getAttribute('data-p');
+ if(a==='start'){const L='ABCDEFGHJKLMNPQRSTUVWXYZ',N2='23456789',r=s=>s[(Math.random()*s.length)|0];netStart(r(L)+r(N2)+r(L)+r(L),true)}
+ else if(a==='join')netJoin();else if(a==='leave')netLeave()});
+setInterval(()=>{if(NET.on){pchip.style.display='block';pchip.textContent='Party '+NET.code+' · '+NET.count+(NET.count===1?' player':' players')+(NET.need?' · loading':'');if(menuOpen)renderPartyIfChanged()}else pchip.style.display='none'},1000);
+let partyShown='';function renderPartyIfChanged(){const k=NET.code+NET.count+NET.need;if(k!==partyShown&&!document.getElementById('pcode')){partyShown=k;renderParty()}}
+renderParty();if(GUEST)netStart(PARTY,false);
+"""
+rep("let sprint=false,lastW=0;",NETJS+"let sprint=false,lastW=0;")
+rep("survUpdate(dt);updateSky(dt);","survUpdate(dt);updateSky(dt);netUpdate();")
+rep("document.getElementById('mback').onclick=()=>{saveGame();location.href='../'};","document.getElementById('mback').onclick=()=>{saveGame();if(NET&&NET.tr)NET.tr.leave();location.href='../'};")
 open('blocks/index.html','w').write(s)
 print('ok',len(s))
