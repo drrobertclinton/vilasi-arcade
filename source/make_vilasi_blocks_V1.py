@@ -474,5 +474,154 @@ renderParty();if(GUEST)netStart(PARTY,false);
 rep("let sprint=false,lastW=0;",NETJS+"let sprint=false,lastW=0;")
 rep("survUpdate(dt);updateSky(dt);","survUpdate(dt);updateSky(dt);netUpdate();")
 rep("document.getElementById('mback').onclick=()=>{saveGame();location.href='../'};","document.getElementById('mback').onclick=()=>{saveGame();if(NET&&NET.tr)NET.tr.leave();location.href='../'};")
+
+# ================= 100 more blocks (ids 361-460): 5 new patterns x 20 colours =================
+rep("const atlasTex=new THREE.CanvasTexture(AT);","""// 100 more blocks (ids 361-460 use tiles id+16): 5 new patterns x 20 colours
+const CN2=CN.concat([['Coral',[240,128,110]],['Mint',[150,225,190]],['Dune',[214,190,140]],['Plum',[110,50,100]],['Storm',[84,96,116]]]),PN2=['Planks','Shingles','Pillar','Mosaic','Polished'];
+const PF2=[
+ b=>(x,y,n,j)=>sh(b,((y%4===3)?.62:(((x+((y>>2)%2)*8)%16===0)?.72:1))+j*.06),
+ b=>(x,y,n,j)=>{const o=((y>>2)%2)*4,e=(y%4===3)||((x+o)%8===0);return sh(b,(e?.58:1-(y%4)*.07)+j*.05)},
+ b=>(x,y,n,j)=>sh(b,((x%8===0||x%8===7)?.6:(x%8===3||x%8===4)?1.15:.92)+((y===0||y===15)?-.25:0)+j*.04),
+ b=>(x,y,n,j)=>{const c=rn(90,x>>2,y>>2),e=(x%4===0||y%4===0);return sh(b,(e?.5:.7+c*.6)+j*.04)},
+ b=>(x,y,n,j)=>{const e=(x===0||y===0||x===15||y===15),g=(x+y===6||x+y===7||x+y===22);return sh(b,(e?.7:g?1.25:1)+j*.025)}
+];
+PN2.forEach((p,pi)=>CN2.forEach((c,ci)=>{const id=361+pi*20+ci;NAMES[id]=c[0]+' '+p;tx(id+16,PF2[pi](c[1]))}));
+const atlasTex=new THREE.CanvasTexture(AT);""")
+rep("PAL.push(357,358,9,11,1040,1041,1042);","PAL.push(357,358,9,11,1040,1041,1042);for(let b=361;b<=460;b++)PAL.push(b);")
+
+# ================= look: leaves you can see through, crack marks, break particles, pixel font, title screen =================
+rep("else if(t===6){if(n>.82){r=22;g=70;b=24}else{","else if(t===6){if(n>.87){continue}else if(n>.74){r=22;g=70;b=24}else{")
+rep("const leafT=(t,c,d)=>tx(t,(x,y,n,j)=>n>.82?d:[c[0]+j*18,c[1]+j*26,c[2]+j*16]);","const leafT=(t,c,d)=>tx(t,(x,y,n,j)=>n>.87?null:n>.74?d:[c[0]+j*18,c[1]+j*26,c[2]+j*16]);")
+rep("const TRN={9:1,11:1,12:1,22:1,41:1,","const TRN={5:1,165:1,166:1,167:1,168:1,9:1,11:1,12:1,22:1,41:1,")
+rep("const crackM=new THREE.Mesh(new THREE.BoxGeometry(1.01,1.01,1.01),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));",
+"""const crackTex=(()=>{const out=[],pts=[];let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+ for(let k=0;k<5;k++){for(let w=0;w<3;w++){let x=7+((rnd()*3)|0),y=7+((rnd()*3)|0);for(let st=0;st<5+k*2;st++){pts.push([x,y]);const a=rnd();if(a<.25)x++;else if(a<.5)x--;else if(a<.75)y++;else y--;x=Math.max(0,Math.min(15,x));y=Math.max(0,Math.min(15,y))}}
+  const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d');g.fillStyle='rgba(0,0,0,.78)';pts.forEach(q=>g.fillRect(q[0],q[1],1,1));
+  const t=new THREE.CanvasTexture(c);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;out.push(t)}
+ return out})();
+const crackM=new THREE.Mesh(new THREE.BoxGeometry(1.012,1.012,1.012),new THREE.MeshBasicMaterial({map:crackTex[0],transparent:true,opacity:1,depthWrite:false,alphaTest:.05}));
+// little chips that fly off a block when it breaks
+const chips=[],chipGeo=new THREE.BoxGeometry(.11,.11,.11),chipCol={};
+function chipColor(id){if(chipCol[id])return chipCol[id];const ti=tile(id,0),d=actx.getImageData((ti%32)*16,Math.floor(ti/32)*16,16,16).data;let r=0,g=0,b=0,n=0;for(let i=0;i<d.length;i+=4)if(d[i+3]>10){r+=d[i];g+=d[i+1];b+=d[i+2];n++}n=n||1;return chipCol[id]=new THREE.MeshBasicMaterial({color:new THREE.Color(r/n/255,g/n/255,b/n/255)})}
+function burst(x,y,z,id){if(!id)return;const m=chipColor(id);for(let i=0;i<9&&chips.length<70;i++){const o=new THREE.Mesh(chipGeo,m);o.position.set(x+.2+Math.random()*.6,y+.2+Math.random()*.6,z+.2+Math.random()*.6);scene.add(o);chips.push({o,vx:(Math.random()-.5)*3,vy:1.5+Math.random()*2.5,vz:(Math.random()-.5)*3,t:.55+Math.random()*.25})}}
+function updateChips(dt){for(let i=chips.length-1;i>=0;i--){const c=chips[i];c.t-=dt;c.vy-=14*dt;c.o.position.x+=c.vx*dt;c.o.position.y+=c.vy*dt;c.o.position.z+=c.vz*dt;if(c.t<=0){scene.remove(c.o);chips.splice(i,1)}}}""")
+rep("crackM.material.opacity=mine.p*.65}","crackM.material.map=crackTex[Math.max(0,Math.min(4,(mine.p*5)|0))]}")
+rep(" const id=get(x,y,z),it=cur(),ok=canHarvest(id,it);\n B[I(x,y,z)]=0;"," const id=get(x,y,z),it=cur(),ok=canHarvest(id,it);\n B[I(x,y,z)]=0;burst(x,y,z,id);")
+rep(" updateHand(dt);\n renderer.render(scene,cam);"," updateHand(dt);updateChips(dt);\n renderer.render(scene,cam);")
+rep("/* ---- Vilasi Blocks look: square, chunky, pixel-style interface ---- */","""@font-face{font-family:"VB Pixel";font-weight:400;font-display:swap;src:url(../fonts/silkscreen-400.woff2) format("woff2")}
+@font-face{font-family:"VB Pixel";font-weight:700;font-display:swap;src:url(../fonts/silkscreen-700.woff2) format("woff2")}
+/* ---- Vilasi Blocks look: square, chunky, pixel-style interface ---- */""")
+s=s.replace('"Courier New",ui-monospace,Menlo,monospace','"VB Pixel","Courier New",ui-monospace,Menlo,monospace').replace('"Courier New",ui-monospace,monospace','"VB Pixel","Courier New",ui-monospace,monospace')
+rep("#tc{display:none}\n.touch #tc{display:block}","""#mmenu.title{background-size:64px 64px;image-rendering:pixelated}
+#mmenu.title #mpanel{background:none;border:0;box-shadow:none}
+#mmenu.title #mpanel h2{font-size:clamp(30px,7vw,58px);line-height:1;margin:0 0 18px;color:#f1f1f1;letter-spacing:2px;text-shadow:0 4px 0 #6b6b6b,0 8px 0 #1b1b1b,0 12px 14px rgba(0,0,0,.6)}
+#mmenu.title #mcur{font-size:14px;opacity:.9;margin-bottom:16px}
+#help,#name,.lbl,.cnt,#pchip,#tTip,#mparty{letter-spacing:.3px}
+#tc{display:none}
+.touch #tc{display:block}""")
+# title screen: the menu opens first, over a tiled dirt background
+rep("renderParty();if(GUEST)netStart(PARTY,false);","""renderParty();if(GUEST)netStart(PARTY,false);
+// title screen: shown first, over a tiled background made from the dirt block
+mm.style.backgroundImage='linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url('+tileURL(2)+')';mm.style.backgroundSize='64px 64px';
+let titleUp=false;
+if(!GUEST){titleUp=true;mm.classList.add('title');menuOpen=true;menuAt=performance.now();mm.style.display='flex';document.getElementById('mres').textContent='Play';document.getElementById('mcur').textContent=SAVED?'Your world is saved on this device':'A new world is ready';help.style.display='none'}
+else mm.style.backgroundImage='none';""")
+rep("function hideMenu(lock){menuOpen=false;mm.style.display='none';","function hideMenu(lock){menuOpen=false;mm.style.display='none';if(titleUp){titleUp=false;mm.classList.remove('title');mm.style.backgroundImage='none';document.getElementById('mres').textContent='Back to Game';if(!document.body.classList.contains('touch'))help.style.display='block'}")
+rep("function showMenu(){menuOpen=true;","function showMenu(){if(titleUp)return;menuOpen=true;")
+
+# ================= saving: the list of changed blocks is kept up to date even when nothing is written to this device =================
+rep("function saveGame(){\n if(noSave)return;\n try{\n  for(const k of dirtyCh){","function diffChunks(){\n  for(const k of dirtyCh){")
+rep("  dirtyCh.clear();\n  localStorage.setItem(SAVE_KEY,","  dirtyCh.clear();\n}\nfunction saveGame(){\n try{diffChunks();if(noSave)return;\n  localStorage.setItem(SAVE_KEY,")
+
+# ================= party: public server, and animals and night monsters shared by everyone =================
+rep("NET.ev.push([++NET.q,'b',di,i,A[i],now]);","NET.ev.push({t:now,d:[++NET.q,'b',di,i,A[i]]});")
+rep("NET.ev=NET.ev.filter(e=>now-e[5]<3000)","NET.ev=NET.ev.filter(e=>now-e.t<3000)")
+rep("ev:NET.ev.map(e=>e.slice(0,5))};","ev:NET.ev.map(e=>e.d)};")
+rep("if(e[1]==='b')netApply(e[2],e[3],e[4])}NET.last[id]=lq;","if(e[1]==='b')netApply(e[2],e[3],e[4]);else netEvent(id,e)}NET.last[id]=lq;\n   if(!NET.host&&p.h&&Array.isArray(p.en))netEntities(p.en);")
+rep("let netLast=performance.now();","""const PUBCODE='PUB1';let entGuest=false;NET.pub=PARTY===PUBCODE;NET.eidN=0;NET.enAt=0;NET.enL=[];
+function netEmit(d){if(NET.on)NET.ev.push({t:performance.now(),d:[++NET.q].concat(d)})}
+// things other players ask the host to do: hit an animal or monster, hatch an egg; and item drops handed to whoever earned them
+function netEvent(from,e){
+ const t=e[1];
+ if(t==='g'){if(e[2]===NET.tr.id&&(NAMES[e[3]]||ITEMN[e[3]]))addItem(e[3]|0,Math.max(1,Math.min(8,e[4]|0)))}
+ else if(NET.host&&dim==='over'){
+  if(t==='h'){const id=e[2],dmg=Math.max(0,Math.min(20,+e[3]||0)),av=NET.av.get(from),ax=av?av.x:P.x,az=av?av.z:P.z,c=cows.find(o=>o.eid===id);
+   if(c){c.hp-=dmg;c.flee=3;c.a=Math.atan2(c.x-ax,c.z-az);if(c.hp<=0){scene.remove(c.g);cows.splice(cows.indexOf(c),1);if(!e[4])netEmit(['g',from,AKIND[c.k||'cow'].drop,c.k==='chick'?1:1+((Math.random()*2)|0)])}}
+   else{const m=mobs.find(o=>o.eid===id);if(m){m.hp-=dmg;m.killer=from;const a=Math.atan2(m.x-ax,m.z-az);m.kx=Math.sin(a)*7;m.kz=Math.cos(a)*7}}}
+  else if(t==='s'){const k=['cow','pig','chick'][e[2]|0],x=+e[3],y=+e[4],z=+e[5];if(k&&inb(Math.floor(x),Math.floor(y),Math.floor(z)))spawnAnimal(k,x,y,z)}
+ }
+}
+// everyone except the host draws the host's animals and monsters instead of running their own
+function netEntities(L){
+ const seen=new Set();
+ for(const q of L){if(!Array.isArray(q))continue;const kind=q[0]|0,id=q[1];seen.add(id);
+  let c=(kind===3?mobs:cows).find(o=>o.eid===id);
+  if(!c){
+   if(kind===3){const o=mkMob();scene.add(o.g);c={g:o.g,legs:o.legs,x:+q[2],y:+q[3],z:+q[4],a:+q[5]||0,hp:20,kx:0,kz:0,atk:1,ph:0,burned:false};mobs.push(c)}
+   else c=spawnAnimal(['cow','pig','chick'][kind]||'cow',+q[2],+q[3],+q[4],+q[5]||0);
+   c.eid=id}
+  c.tx=+q[2];c.ty=+q[3];c.tz=+q[4];c.ta=+q[5]||0}
+ for(let i=cows.length-1;i>=0;i--)if(!seen.has(cows[i].eid)){scene.remove(cows[i].g);cows.splice(i,1)}
+ for(let i=mobs.length-1;i>=0;i--)if(!seen.has(mobs[i].eid)){scene.remove(mobs[i].g);mobs.splice(i,1)}
+}
+let netLast=performance.now();""")
+rep(" NET.count=count;\n if(hostP){"," NET.count=count;\n"
+""" if(NET.pub){ // public server: no fixed owner; the loaded player with the lowest id runs the world, and the next one takes over if they leave
+  let best=NET.need?null:tr.id;for(const [id,o] of tr.others){const p=o.p;if(p&&p.v===1&&!p.nd&&(best===null||id<best))best=id}
+  const was=NET.host;NET.host=best===tr.id;
+  if(NET.host&&!was){let mx=0;for(const c of cows)mx=Math.max(mx,c.eid||0);for(const m of mobs)mx=Math.max(mx,m.eid||0);NET.eidN=mx;for(const c of cows){c.tt=c.tt||1;c.flee=0}}
+  if(NET.need&&best===null&&now-NET.joinedAt>3500){NET.need=false;NET.modeSet=true;msg('You are the first one here · build something!')}
+  if(count>9&&now-NET.joinedAt<6000&&!NET.full){NET.full=true;msg('The public server is full right now');setTimeout(netLeave,2500)}
+  hostP=null;if(best&&best!==tr.id){const o=tr.others.get(best);if(o)hostP=o.p}
+ }
+ entGuest=!NET.host;
+ if(hostP){""")
+rep("}else if(!NET.host&&!NET.warned&&now-(NET.hostSeen||NET.joinedAt)>13000){NET.warned=true;","}else if(!NET.pub&&!NET.host&&!NET.warned&&now-(NET.hostSeen||NET.joinedAt)>13000){NET.warned=true;")
+rep(" if(NET.host){st.w=+worldT.toFixed(2);st.c=creative?1:0;if(NET.bulk){st.bn=NET.bulk.n;st.bk=NET.bring}}",
+""" if(NET.host){st.w=+worldT.toFixed(2);st.c=creative?1:0;if(NET.bulk){st.bn=NET.bulk.n;st.bk=NET.bring}
+  if(dim==='over'&&now>NET.enAt){NET.enAt=now+330;for(const c of cows)if(!c.eid)c.eid=++NET.eidN;for(const m of mobs)if(!m.eid)m.eid=++NET.eidN;
+   NET.enL=cows.map(c=>[c.k==='pig'?1:c.k==='chick'?2:0,c.eid,+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),+(c.a%6.2832).toFixed(1)]).concat(mobs.map(m=>[3,m.eid,+m.x.toFixed(1),+m.y.toFixed(1),+m.z.toFixed(1),+(m.a%6.2832).toFixed(1)]))}
+  st.en=NET.enL}""")
+rep("NET.bring.push([b.seq++,out]);","NET.bring.push([b.seq++,out]);") 
+rep("for(let j=0;j<100&&b.pos<b.L.length;j++,b.pos+=2)","for(let j=0;j<80&&b.pos<b.L.length;j++,b.pos+=2)")
+rep("n:Math.ceil(L.length/2/100)};","n:Math.ceil(L.length/2/80)};")
+rep(" if(NET.tr)NET.tr.leave();NET.on=false;NET.tr=null;"," if(NET.tr)NET.tr.leave();NET.on=false;entGuest=false;NET.tr=null;")
+rep("  NET.status='';NET.joinedAt=performance.now();NET.on=true;renderParty();\n  msg(host?'Party started · the code is '+code:'Joined party '+code+' · loading the world');",
+    "  NET.status='';NET.joinedAt=performance.now();NET.on=true;renderParty();\n  if(NET.pub){creative=true;document.getElementById('hearts').style.display='none';document.getElementById('food').style.display='none';renderHB()}\n  msg(NET.pub?'Public server · everyone builds here':host?'Party started · the code is '+code:'Joined party '+code+' · loading the world');")
+rep(" if(NET.on)h='Party code<br><b>'+NET.code+'</b><br>'+NET.count+(NET.count===1?' player':' players')+(NET.host?'<br>Friends type this code to join your world.':(NET.need?'<br>Loading the world...':''))+",
+    " if(NET.on&&NET.pub)h='<b>PUBLIC</b><br>'+NET.count+(NET.count===1?' player':' players')+(NET.need?'<br>Loading the world...':'<br>Anyone can join. No chat. Names are hidden.')+\"<div class='row'><button class='sm' data-p='leave'>Leave the public server</button></div>\";\n"
+    " else if(NET.on)h='Party code<br><b>'+NET.code+'</b><br>'+NET.count+(NET.count===1?' player':' players')+(NET.host?'<br>Friends type this code to join your world.':(NET.need?'<br>Loading the world...':''))+")
+rep("<button class='sm' data-p='join'>Join</button></div>\";","<button class='sm' data-p='join'>Join</button></div><div class='row'><button class='sm' data-p='pub'>Public server</button></div>\";")
+rep(" else if(a==='join')netJoin();else if(a==='leave')netLeave()});"," else if(a==='join')netJoin();else if(a==='pub'){saveGame();location.href=location.pathname+'?party='+PUBCODE+(FAKENET?'&fakenet=1':'')}else if(a==='leave')netLeave()});")
+rep("pchip.textContent='Party '+NET.code+' · '","pchip.textContent=(NET.pub?'Public server':'Party '+NET.code)+' · '")
+# animals: guests follow the host's animals
+rep("  c.g.visible=dim==='over';if(dim!=='over')continue;\n  c.cd-=dt;c.tt-=dt;c.flee-=dt;",
+"""  c.g.visible=dim==='over';if(dim!=='over')continue;
+  if(entGuest){const k=Math.min(1,dt*8),ox=c.x,oz=c.z;
+   if(c.tx!=null){c.x+=(c.tx-c.x)*k;c.y+=(c.ty-c.y)*k;c.z+=(c.tz-c.z)*k;let da=c.ta-c.a;da=((da+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.a+=da*k}
+   const v=Math.hypot(c.x-ox,c.z-oz)/Math.max(dt,.001);c.ph+=Math.min(v,4)*dt*4;c.legs.forEach((l,i)=>l.rotation.x=v>.3?Math.sin(c.ph+((i===0||i===3)?0:Math.PI))*.6:0);
+   c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.a;continue}
+  c.cd-=dt;c.tt-=dt;c.flee-=dt;""")
+# monsters: no local spawning for guests; the host's monsters chase the nearest player
+rep("function updateMobs(dt,L){\n if(dim==='over'){","function updateMobs(dt,L){\n if(dim==='over'&&!entGuest){")
+rep("  if(L>.6){m.hp-=4*dt;m.burned=true}\n  const dx=P.x-m.x,dz=P.z-m.z,dist=Math.hypot(dx,dz);",
+"""  if(entGuest){const k=Math.min(1,dt*8),ox=m.x,oz=m.z;
+   if(m.tx!=null){m.x+=(m.tx-m.x)*k;m.y+=(m.ty-m.y)*k;m.z+=(m.tz-m.z)*k;let da=m.ta-m.a;da=((da+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;m.a+=da*k}
+   const v=Math.hypot(m.x-ox,m.z-oz)/Math.max(dt,.001);m.ph+=Math.min(v,4)*dt*4;m.legs.forEach((l,j)=>l.rotation.x=v>.3?Math.sin(m.ph+(j?Math.PI:0))*.6:0);
+   if(Math.hypot(P.x-m.x,P.z-m.z)<1.4&&Math.abs(P.y-m.y)<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);
+   m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.a;continue}
+  if(L>.6){m.hp-=4*dt;m.burned=true}
+  let dx=P.x-m.x,dz=P.z-m.z,dist=Math.hypot(dx,dz);const dMe=dist,dyMe=Math.abs(P.y-m.y);
+  if(NET&&NET.on)for(const [,a] of NET.av){if(a.d!==0)continue;const ex=a.x-m.x,ez=a.z-m.z,ed=Math.hypot(ex,ez);if(ed<dist){dx=ex;dz=ez;dist=ed}}""")
+rep("if(m.hp<=0&&!m.burned){if(Math.random()<.35)addItem(1001,1);if(Math.random()<.2)addItem(1032,1)}continue}","if(m.hp<=0&&!m.burned){const gv=(id,n)=>{if(m.killer&&NET&&NET.on)netEmit(['g',m.killer,id,n]);else addItem(id,n)};if(Math.random()<.35)gv(1001,1);if(Math.random()<.2)gv(1032,1)}continue}")
+rep("  if(dist<1.4&&Math.abs(P.y-m.y)<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);\n  m.ph+=sp*dt*4;","  if(dMe<1.4&&dyMe<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);\n  m.ph+=sp*dt*4;")
+rep(" else if(kind==='cow'){best.hp-=dmg;best.flee=3;"," else if(entGuest&&dim==='over'){if(best.eid)netEmit(['h',best.eid,dmg,creative?1:0]);if(kind==='cow')animalSound(best)}\n else if(kind==='cow'){best.hp-=dmg;best.flee=3;")
+rep("  animalSound(spawnAnimal(['cow','pig','chick'][c.id-1040],ex+.5,ey,ez+.5,P.yaw+Math.PI));swingT=.25;","  if(entGuest)netEmit(['s',c.id-1040,ex+.5,ey,ez+.5]);else animalSound(spawnAnimal(['cow','pig','chick'][c.id-1040],ex+.5,ey,ez+.5,P.yaw+Math.PI));swingT=.25;")
+
+# public server: the player who has been there longest runs the world (not simply the lowest id), so the host does not change every time someone joins
+rep("  let best=NET.need?null:tr.id;for(const [id,o] of tr.others){const p=o.p;if(p&&p.v===1&&!p.nd&&(best===null||id<best))best=id}",
+    "  let best=NET.need?null:tr.id,bj=NET.need?Infinity:NET.jt;for(const [id,o] of tr.others){const p=o.p;if(!p||p.v!==1||p.nd)continue;const j=+p.j||0;if(best===null||j<bj||(j===bj&&id<best)){best=id;bj=j}}")
+rep(" if(NET.need)st.nd=1;"," if(NET.need)st.nd=1;if(NET.pub)st.j=NET.jt;")
+rep("const PUBCODE='PUB1';let entGuest=false;","const PUBCODE='PUB1';let entGuest=false;NET.jt=Date.now();")
 open('blocks/index.html','w').write(s)
 print('ok',len(s))
