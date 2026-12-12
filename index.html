@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vilasi Arcade</title>
-<meta name="description" content="Vilasi Arcade: nine free 3D games to play in your browser, on your own or with friends.">
+<meta name="description" content="Vilasi Arcade: free 3D games to play in your browser, on your own or with friends.">
 <meta name="theme-color" content="#1b2150">
 <meta property="og:title" content="Vilasi Arcade">
 <meta property="og:description" content="Nine free 3D games to play in your browser, on your own or with friends.">
@@ -229,7 +229,7 @@ h2{font:700 19px/1.2 var(--body);margin:26px 0 12px}
 
 <script src="engine.js?v=20261129a"></script>
 <script src="net.js?v=20261129a"></script>
-<script src="registry.js?v=20261129a"></script>
+<script src="registry.js?v=20261212a"></script>
 <script>
 (function(){
 'use strict';
@@ -252,16 +252,19 @@ function thumbImg(id,eager){return '<picture><source srcset="thumbs/'+id+'.webp"
 function thumbStyle(def){return 'background-image:linear-gradient(135deg,'+hex(def.color||0x3d8bff)+',#1b2150)';}
 
 function home(filter){
-  var list=VG.games.filter(function(g){return !filter||(g.name+' '+g.tagline).toLowerCase().indexOf(filter)>=0;});
+  var list=VG.games.filter(function(g){return !g.partyOnly&&(!filter||(g.name+' '+g.tagline).toLowerCase().indexOf(filter)>=0);});
+  var blocksText='vilasi blocks explore a block world. mine, craft, build and survive.';
+  var blocksOn=!filter||blocksText.indexOf(filter)>=0;
   var h='<h1>Games</h1><p class="sub">Pick a game and play. Earn up to three stars on each.</p><div class="grid">';
   var dashTile='<a class="tile" href="dash/" style="text-decoration:none"><span class="thumb">'+thumbImg('vilasi-dash')+'</span><span class="t"><strong>Vilasi Dash</strong><span>Jump to the beat with Blip. Build your own levels.</span></span></a>';
   var dashOn=!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0;
+  if(blocksOn)h+='<a class="tile" href="blocks/" style="text-decoration:none"><span class="thumb">'+thumbImg('vilasi-blocks-world',true)+'</span><span class="t"><strong>Vilasi Blocks</strong><span>Explore a block world. Mine, craft, build and survive.</span></span></a>';
+  if(dashOn){h+=dashTile;dashOn=false;}
   list.forEach(function(g,gi){var p=prog(g.id),max=3,st=starsOf(g.id);
-    if(gi===1&&dashOn){h+=dashTile;dashOn=false;}
     h+='<button class="tile" type="button" data-game="'+g.id+'"><span class="thumb" style="'+thumbStyle(g)+'">'+thumbImg(g.id)+'</span><span class="t"><strong>'+esc(g.name)+'</strong><span>'+esc(g.tagline)+'</span>'+
       (g.custom?'':'<span class="meter"><i style="width:'+(st/max*100)+'%"></i></span><span class="lvl"><span>'+st+' / '+max+' stars</span></span>')+'</span></button>';});
   if(dashOn)h+=dashTile;
-  h+='</div>';if(!list.length&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0))h+='<p class="sub">No game matches that search.</p>';
+  h+='</div>';if(!list.length&&!blocksOn&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0))h+='<p class="sub">No game matches that search.</p>';
   view.innerHTML=h;
 }
 function gamePage(id){
