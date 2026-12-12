@@ -759,7 +759,7 @@ function updateCows(dt){
   if(entGuest){const k=Math.min(1,dt*8),ox=c.x,oz=c.z;
    if(c.tx!=null){c.x+=(c.tx-c.x)*k;c.y+=(c.ty-c.y)*k;c.z+=(c.tz-c.z)*k;let da=c.ta-c.a;da=((da+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;c.a+=da*k}
    const v=Math.hypot(c.x-ox,c.z-oz)/Math.max(dt,.001);c.ph+=Math.min(v,4)*dt*4;c.legs.forEach((l,i)=>l.rotation.x=v>.3?Math.sin(c.ph+((i===0||i===3)?0:Math.PI))*.6:0);
-   c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.a;continue}
+   c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.a;animAnimal(c,v>.3);continue}
   c.cd-=dt;c.tt-=dt;c.flee-=dt;
   if(c.tt<=0){c.walk=Math.random()<.6;c.tt=2+Math.random()*4;if(c.walk)c.a+=(Math.random()-.5)*3}
   const sp=c.flee>0?3.4:(c.walk?1.1:0);
@@ -771,7 +771,8 @@ function updateCows(dt){
   const gy=groundAt(c.x,c.z,c.y);if(gy>=0)c.y+=(gy-c.y)*Math.min(1,dt*12);
   c.ph+=sp*dt*4;
   c.legs.forEach((l,i)=>l.rotation.x=sp>0?Math.sin(c.ph+((i===0||i===3)?0:Math.PI))*.6:0);
-  c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.a;
+  c.g.position.set(c.x,c.y,c.z);c.g.rotation.y=c.a;animAnimal(c,sp>0);
+  if(c.baby){c.age=(c.age||0)+dt;if(c.age>150){c.baby=false;c.g.scale.setScalar(1);c.hp=AKIND[c.k||'cow'].hp}}
  }
 }
 // ---- pigs and chickens (original blocky designs), and eggs that hatch each animal ----
@@ -793,12 +794,75 @@ function mkChick(){
  for(const lx of[.1,-.1]){const pv=new THREE.Group();pv.position.set(lx,.3,0);g.add(pv);const o=new THREE.Mesh(new THREE.BoxGeometry(.06,.3,.06),ckm.k);o.position.y=-.15;pv.add(o);const f=new THREE.Mesh(new THREE.BoxGeometry(.14,.03,.18),ckm.k);f.position.set(0,-.285,.05);pv.add(f);legs.push(pv)}
  return{g,legs};
 }
-const AKIND={cow:{mk:mkCow,hp:10,drop:1005,snd:[150,95,.7]},pig:{mk:mkPig,hp:10,drop:1008,snd:[330,210,.3]},chick:{mk:mkChick,hp:4,drop:1034,snd:[1100,800,.16]}};
-function spawnAnimal(k,x,y,z,a){
- if(!AKIND[k])k='cow';while(cows.length>=40){const o=cows.shift();scene.remove(o.g)}
- const o=AKIND[k].mk();scene.add(o.g);const c={k,g:o.g,legs:o.legs,x,y,z,a:a==null?Math.random()*6.283:a,tt:Math.random()*3,walk:false,flee:0,ph:0,hp:AKIND[k].hp,cd:0};cows.push(c);return c;
+// ---- upgraded animals and night monsters (original designs): heads that nod, tails that wag, babies, and two kinds of monster ----
+const lam=c=>new THREE.MeshLambertMaterial({color:c});
+const PART=(par,w,h,l,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),m);o.position.set(x,y,z);par.add(o);return o};
+function legsOf(g,list,w,h,m,hoof){const legs=[];for(const [lx,lz] of list){const pv=new THREE.Group();pv.position.set(lx,h,lz);g.add(pv);PART(pv,w,h,w,m,0,-h/2,0);if(hoof)PART(pv,w+.02,.1,w+.02,hoof,0,-h+.05,0);legs.push(pv)}return legs}
+function mkCow2(){
+ const g=new THREE.Group();
+ PART(g,.9,.8,1.5,cm.w,0,1.02,0);PART(g,.94,.42,.5,cm.b,0,1.16,-.35);PART(g,.6,.06,.5,cm.b,.1,1.44,.25);PART(g,.05,.36,.4,cm.b,.46,.95,.3);PART(g,.05,.3,.4,cm.b,-.46,1.1,.05);PART(g,.36,.12,.3,cm.p,0,.58,-.3);
+ const head=new THREE.Group();head.position.set(0,1.3,.78);g.add(head);
+ PART(head,.62,.6,.56,cm.w,0,0,.2);PART(head,.66,.22,.34,cm.b,0,.2,.12);PART(head,.46,.26,.14,cm.p,0,-.16,.52);
+ PART(head,.07,.08,.02,cm.k,-.1,-.16,.595);PART(head,.07,.08,.02,cm.k,.1,-.16,.595);PART(head,.1,.12,.02,cm.k,-.2,.04,.485);PART(head,.1,.12,.02,cm.k,.2,.04,.485);
+ PART(head,.1,.26,.1,cm.h,-.29,.42,.12).rotation.z=.45;PART(head,.1,.26,.1,cm.h,.29,.42,.12).rotation.z=-.45;PART(head,.24,.12,.07,cm.b,-.42,.16,.08).rotation.z=.25;PART(head,.24,.12,.07,cm.b,.42,.16,.08).rotation.z=-.25;
+ const tail=new THREE.Group();tail.position.set(0,1.3,-.76);g.add(tail);PART(tail,.08,.6,.08,cm.b,0,-.3,0);PART(tail,.14,.14,.14,cm.b,0,-.62,0);tail.rotation.x=.25;
+ const legs=legsOf(g,[[.3,.52],[-.3,.52],[.3,-.52],[-.3,-.52]],.24,.62,cm.w,cm.k);
+ g.userData={head,tail};return{g,legs};
 }
-cows.forEach(c=>c.k='cow');
+function mkPig2(){
+ const g=new THREE.Group();
+ PART(g,.72,.58,1.05,pgm.b,0,.62,0);PART(g,.46,.07,.56,pgm.s,0,.945,-.05);
+ const head=new THREE.Group();head.position.set(0,.74,.52);g.add(head);
+ PART(head,.56,.5,.46,pgm.b,0,0,.18);PART(head,.3,.2,.12,pgm.s,0,-.08,.46);PART(head,.06,.08,.02,cm.k,-.07,-.08,.525);PART(head,.06,.08,.02,cm.k,.07,-.08,.525);
+ PART(head,.08,.1,.02,cm.k,-.17,.1,.415);PART(head,.08,.1,.02,cm.k,.17,.1,.415);PART(head,.18,.2,.06,pgm.d,-.24,.28,.08).rotation.z=.5;PART(head,.18,.2,.06,pgm.d,.24,.28,.08).rotation.z=-.5;
+ const tail=new THREE.Group();tail.position.set(0,.8,-.53);g.add(tail);PART(tail,.09,.09,.16,pgm.d,0,.02,-.06);PART(tail,.09,.14,.09,pgm.d,0,.1,-.12);
+ const legs=legsOf(g,[[.22,.34],[-.22,.34],[.22,-.34],[-.22,-.34]],.2,.36,pgm.d);
+ g.userData={head,tail};return{g,legs};
+}
+function mkChick2(){
+ const g=new THREE.Group();
+ PART(g,.4,.38,.52,ckm.b,0,.5,0);const w1=PART(g,.06,.24,.34,ckm.w,-.23,.52,0),w2=PART(g,.06,.24,.34,ckm.w,.23,.52,0);
+ const tail=new THREE.Group();tail.position.set(0,.62,-.26);g.add(tail);PART(tail,.24,.22,.12,ckm.w,0,.06,-.04).rotation.x=-.5;
+ const head=new THREE.Group();head.position.set(0,.74,.2);g.add(head);
+ PART(head,.26,.3,.24,ckm.b,0,.1,.06);PART(head,.14,.08,.14,ckm.k,0,.08,.24);PART(head,.08,.12,.06,ckm.r,0,-.02,.2);PART(head,.07,.1,.18,ckm.r,0,.29,.06);
+ PART(head,.02,.06,.05,cm.k,-.135,.14,.1);PART(head,.02,.06,.05,cm.k,.135,.14,.1);
+ const legs=[];for(const lx of[.1,-.1]){const pv=new THREE.Group();pv.position.set(lx,.3,0);g.add(pv);PART(pv,.06,.3,.06,ckm.k,0,-.15,0);PART(pv,.14,.03,.18,ckm.k,0,-.285,.05);legs.push(pv)}
+ g.userData={head,tail,wings:[w1,w2]};return{g,legs};
+}
+// night monster 1: a hunched, mossy green creature in a torn brown tunic, with glowing yellow eyes and one long reaching arm
+const gmat={s:lam(0x6aa84f),d:lam(0x3f7034),t:lam(0x5a4632),r:lam(0xcbb27a),m:lam(0x26331f),e:new THREE.MeshBasicMaterial({color:0xffe24a})};
+function mkGhoul(){
+ const g=new THREE.Group(),body=new THREE.Group();body.position.set(0,.72,0);body.rotation.x=.22;g.add(body);
+ PART(body,.66,.86,.4,gmat.t,0,.43,0);PART(body,.7,.08,.44,gmat.r,0,.2,0);PART(body,.3,.2,.42,gmat.s,-.14,.1,0);PART(body,.2,.14,.42,gmat.d,.2,.62,0);
+ PART(body,.3,.1,.3,gmat.d,-.3,.9,0);PART(body,.26,.1,.26,gmat.d,.32,.9,-.02);
+ const head=new THREE.Group();head.position.set(0,.98,.08);body.add(head);
+ PART(head,.6,.56,.56,gmat.s,0,.26,0);PART(head,.64,.14,.6,gmat.d,0,.56,0);PART(head,.1,.22,.1,gmat.r,-.2,.72,-.05).rotation.z=.35;PART(head,.1,.22,.1,gmat.r,.2,.72,-.05).rotation.z=-.35;PART(head,.5,.1,.12,gmat.d,0,.3,-.32);PART(head,.14,.1,.03,gmat.e,-.14,.3,.285);PART(head,.14,.1,.03,gmat.e,.14,.3,.285);
+ PART(head,.34,.1,.03,gmat.m,0,.1,.285);PART(head,.06,.07,.035,gmat.r,-.1,.13,.285);PART(head,.06,.07,.035,gmat.r,.04,.13,.285);PART(head,.06,.07,.035,gmat.r,.13,.08,.285);
+ const arms=[];for(const [sx,len,rx] of [[-1,.95,-1.15],[1,.8,-.55]]){const pv=new THREE.Group();pv.position.set(sx*.44,.78,0);pv.rotation.x=rx;body.add(pv);PART(pv,.2,len,.2,gmat.s,0,-len/2,0);PART(pv,.24,.16,.24,gmat.d,0,-len+.04,0);arms.push({pv,rx})}
+ const legs=[];for(const sx of[-1,1]){const pv=new THREE.Group();pv.position.set(sx*.18,.72,0);g.add(pv);PART(pv,.26,.72,.26,gmat.d,0,-.36,0);legs.push(pv)}
+ g.userData={head,arms};return{g,legs};
+}
+// night monster 2: a low, quick crawler with a plated back and glowing eyes
+const cwm={b:lam(0x2f3b52),s:lam(0x4a5f86),e:new THREE.MeshBasicMaterial({color:0x7dffb0}),k:lam(0x161b28)};
+function mkCrawler(){
+ const g=new THREE.Group();
+ PART(g,.8,.34,1.0,cwm.b,0,.42,0);PART(g,.6,.12,.7,cwm.s,0,.64,-.05);for(let i=0;i<3;i++)PART(g,.12,.16,.12,cwm.s,0,.76,-.3+i*.3);
+ const head=new THREE.Group();head.position.set(0,.44,.52);g.add(head);PART(head,.56,.3,.36,cwm.b,0,0,.16);PART(head,.12,.08,.03,cwm.e,-.15,.04,.345);PART(head,.12,.08,.03,cwm.e,.15,.04,.345);PART(head,.08,.08,.2,cwm.k,-.2,-.1,.4);PART(head,.08,.08,.2,cwm.k,.2,-.1,.4);
+ const legs=[];for(const [lx,lz] of [[.46,.32],[-.46,-.32],[-.46,.32],[.46,-.32]]){const pv=new THREE.Group();pv.position.set(lx,.42,lz);g.add(pv);PART(pv,.12,.44,.12,cwm.k,lx>0?.08:-.08,-.2,0).rotation.z=lx>0?-.5:.5;legs.push(pv)}
+ g.userData={head};return{g,legs};
+}
+function mkMonster(k){return k?mkCrawler():mkGhoul()}
+function animAnimal(c,moving){const ud=c.g.userData,t=performance.now()/1000+c.x*.7;
+ if(ud.head)ud.head.rotation.x=moving?0:(c.k==='chick'?Math.max(0,Math.sin(t*2.2))*.7:Math.sin(t*1.1)*.1+(Math.sin(t*.35)>.6?.45:0));
+ if(ud.tail)ud.tail.rotation.y=Math.sin(t*5)*.35;
+ if(ud.wings){const f=moving?Math.sin(t*14)*.25:0;ud.wings[0].rotation.z=-f;ud.wings[1].rotation.z=f}}
+function animMob(m){const ud=m.g.userData,t=performance.now()/1000+m.x;if(ud.arms)ud.arms.forEach((a,i)=>{a.pv.rotation.x=a.rx+Math.sin(t*2.2+i*1.7)*.18});if(ud.head)ud.head.rotation.z=Math.sin(t*1.3)*.08}
+const AKIND={cow:{mk:mkCow2,hp:10,drop:1005,snd:[150,95,.7]},pig:{mk:mkPig2,hp:10,drop:1008,snd:[330,210,.3]},chick:{mk:mkChick2,hp:4,drop:1034,snd:[1100,800,.16]}};
+function spawnAnimal(k,x,y,z,a,baby){
+ if(!AKIND[k])k='cow';while(cows.length>=40){const o=cows.shift();scene.remove(o.g)}
+ const o=AKIND[k].mk();scene.add(o.g);const c={k,g:o.g,legs:o.legs,x,y,z,a:a==null?Math.random()*6.283:a,tt:Math.random()*3,walk:false,flee:0,ph:0,hp:AKIND[k].hp,cd:0};if(baby===undefined)baby=Math.random()<.2;if(baby){c.baby=true;c.age=0;c.hp=Math.ceil(c.hp/2);o.g.scale.setScalar(.55)}cows.push(c);return c;
+}
+cows.forEach(c=>{c.k='cow';scene.remove(c.g);const o=mkCow2();scene.add(o.g);c.g=o.g;c.legs=o.legs});
 for(const [k,want,salt] of [['pig',7,40],['chick',8,80]]){let made=0;
  for(let tries=0;made<want&&tries<400;tries++){
   const a=hash(tries+salt,7)*6.283,r=made<3?8+hash(tries+salt,3)*10:22+hash(tries+salt,5)*48;
@@ -990,7 +1054,7 @@ function attack(){
  const it=cur(),dmg=atkDmg(it),d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),o=cam.position;
  let best=null,bt=5,kind='';
  const test=(px,py,pz,r,obj,k)=>{const oc=new THREE.Vector3(px-o.x,py-o.y,pz-o.z),t=oc.dot(d);if(t>0&&t<bt&&oc.lengthSq()-t*t<r*r){bt=t;best=obj;kind=k}};
- if(dim==='over'){for(const c of cows)test(c.x,c.y+(c.k==='chick'?.5:c.k==='pig'?.6:.9),c.z,c.k==='chick'?.5:c.k==='pig'?.7:.9,c,'cow');for(const m of mobs)test(m.x,m.y+1,m.z,.8,m,'mob')}
+ if(dim==='over'){for(const c of cows)test(c.x,c.y+(c.k==='chick'?.5:c.k==='pig'?.6:.9),c.z,c.k==='chick'?.5:c.k==='pig'?.7:.9,c,'cow');for(const m of mobs)test(m.x,m.y+(m.k?.5:1),m.z,.8,m,'mob')}
  if(dim==='nether')for(const m of cinders)test(m.x,m.y+1.5,m.z,.8,m,'mob');
  if(dim==='end'&&!dr.dead)for(const s of segs)test(s.p.x,s.p.y,s.p.z,s.r+.4,s,'dr');
  if(NET&&NET.on)for(const [pid,av] of NET.av){if(DIMS[av.d]===dim)test(av.x,av.y+1,av.z,.75,{pid,av},'pl')}
@@ -1022,7 +1086,7 @@ function act(b){
  if(c&&c.id>=1040&&c.id<=1042){
   if(dim!=='over'){msg('Animals only hatch in the overworld');return}
   const ex=x+nx,ey=y+ny,ez=z+nz;if(!inb(ex,ey,ez)||solid(ex,ey,ez))return;
-  if(entGuest)netEmit(['s',c.id-1040,ex+.5,ey,ez+.5]);else animalSound(spawnAnimal(['cow','pig','chick'][c.id-1040],ex+.5,ey,ez+.5,P.yaw+Math.PI));swingT=.25;
+  if(entGuest)netEmit(['s',c.id-1040,ex+.5,ey,ez+.5]);else animalSound(spawnAnimal(['cow','pig','chick'][c.id-1040],ex+.5,ey,ez+.5,P.yaw+Math.PI,true));swingT=.25;
   if(!creative){c.n--;if(!c.n)SI[hsel-1]=null}renderHB();return}
  if(!c||c.id>=1000)return;
  const px=x+nx,py=y+ny,pz=z+nz;if(!inb(px,py,pz))return;
@@ -1062,7 +1126,7 @@ function updateMobs(dt,L){
    if(L<.45&&mobs.length<7){
     const a=Math.random()*6.283,r=16+Math.random()*14,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;
     const gy=(x>2&&z>2&&x<W-2&&z<D-2)?groundAt(x,z,P.y+10):-1,ix=Math.floor(x),iz=Math.floor(z);
-    if(gy>=0&&get(ix,gy,iz)!==41&&!solid(ix,gy,iz)&&!solid(ix,gy+1,iz)&&!solid(ix,gy+2,iz)){const o=mkMob();scene.add(o.g);mobs.push({g:o.g,legs:o.legs,x,y:gy,z,a:0,hp:20,kx:0,kz:0,atk:1,ph:0,burned:false})}
+    if(gy>=0&&get(ix,gy,iz)!==41&&!solid(ix,gy,iz)&&!solid(ix,gy+1,iz)&&!solid(ix,gy+2,iz)){const k=Math.random()<.3?1:0,o=mkMonster(k);scene.add(o.g);mobs.push({k,g:o.g,legs:o.legs,x,y:gy,z,a:0,hp:k?10:20,kx:0,kz:0,atk:1,ph:0,burned:false})}
    }
   }
  }
@@ -1071,20 +1135,20 @@ function updateMobs(dt,L){
   if(entGuest){const k=Math.min(1,dt*8),ox=m.x,oz=m.z;
    if(m.tx!=null){m.x+=(m.tx-m.x)*k;m.y+=(m.ty-m.y)*k;m.z+=(m.tz-m.z)*k;let da=m.ta-m.a;da=((da+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;m.a+=da*k}
    const v=Math.hypot(m.x-ox,m.z-oz)/Math.max(dt,.001);m.ph+=Math.min(v,4)*dt*4;m.legs.forEach((l,j)=>l.rotation.x=v>.3?Math.sin(m.ph+(j?Math.PI:0))*.6:0);
-   if(Math.hypot(P.x-m.x,P.z-m.z)<1.4&&Math.abs(P.y-m.y)<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);
-   m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.a;continue}
+   if(Math.hypot(P.x-m.x,P.z-m.z)<1.4&&Math.abs(P.y-m.y)<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(m.k?2:3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);
+   m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.a;animMob(m);continue}
   if(L>.6){m.hp-=4*dt;m.burned=true}
   let dx=P.x-m.x,dz=P.z-m.z,dist=Math.hypot(dx,dz);const dMe=dist,dyMe=Math.abs(P.y-m.y);
   if(NET&&NET.on)for(const [,a] of NET.av){if(a.d!==0)continue;const ex=a.x-m.x,ez=a.z-m.z,ed=Math.hypot(ex,ez);if(ed<dist){dx=ex;dz=ez;dist=ed}}
   if(m.hp<=0||dist>70){scene.remove(m.g);mobs.splice(i,1);if(m.hp<=0&&!m.burned){const gv=(id,n)=>{if(m.killer&&NET&&NET.on)netEmit(['g',m.killer,id,n]);else addItem(id,n)};if(Math.random()<.35)gv(1001,1);if(Math.random()<.2)gv(1032,1)}continue}
-  let sp=0;if(dist<26){m.a=Math.atan2(dx,dz);sp=2.5}
+  let sp=0;if(dist<26){m.a=Math.atan2(dx,dz);sp=m.k?3.7:2.5}
   m.kx*=Math.pow(.01,dt);m.kz*=Math.pow(.01,dt);
   const nx=m.x+(Math.sin(m.a)*sp+m.kx)*dt,nz=m.z+(Math.cos(m.a)*sp+m.kz)*dt,gy=groundAt(nx,nz,m.y),ix=Math.floor(nx),iz=Math.floor(nz);
   if(gy>=0&&inb(ix,gy,iz)&&gy-m.y<=1.1&&get(ix,gy,iz)!==41&&!solid(ix,gy,iz)&&!solid(ix,gy+1,iz)&&!solid(ix,gy+2,iz)){m.x=nx;m.z=nz}
   const g2=groundAt(m.x,m.z,m.y);if(g2>=0)m.y+=(g2-m.y)*Math.min(1,dt*10);
-  if(dMe<1.4&&dyMe<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);
+  if(dMe<1.4&&dyMe<1.6){m.atk-=dt;if(m.atk<=0){m.atk=1;damageP(m.k?2:3,m.x,m.z)}}else m.atk=Math.min(m.atk,.5);
   m.ph+=sp*dt*4;m.legs.forEach((l,j)=>l.rotation.x=sp>0?Math.sin(m.ph+(j?Math.PI:0))*.6:0);
-  m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.a;
+  m.g.position.set(m.x,m.y,m.z);m.g.rotation.y=m.a;animMob(m);
  }
 }
 // ---- day / night ----
@@ -1257,7 +1321,7 @@ function diffChunks(){
 function saveGame(){
  try{diffChunks();if(noSave)return;
   localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,ch:CHD,si:SI,crs:CRS,p:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(3),+P.pitch.toFixed(3)],dim,hp,food,sat,creative,worldT:+worldT.toFixed(4),hsel,fur:FUR,dr:[dr.hp,dr.dead,dr.gone],
-   an:cows.map(c=>[c.k||'cow',+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1)])}));
+   an:cows.map(c=>[c.k||'cow',+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),c.baby?1:0])}));
  }catch(_){}
 }
 if(SAVED){try{
@@ -1268,7 +1332,7 @@ if(SAVED){try{
  if(typeof SAVED.worldT==='number')worldT=SAVED.worldT;if(SAVED.hsel>=1&&SAVED.hsel<=9)hsel=sel=SAVED.hsel;
  if(SAVED.fur&&typeof SAVED.fur==='object')Object.assign(FUR,SAVED.fur);
  if(Array.isArray(SAVED.dr)){dr.hp=+SAVED.dr[0]||0;dr.dead=!!SAVED.dr[1];dr.gone=!!SAVED.dr[2];bossF.style.width=Math.max(0,dr.hp/dr.max*100)+'%'}
- if(Array.isArray(SAVED.an)){while(cows.length){scene.remove(cows.pop().g)}SAVED.an.slice(0,40).forEach(a=>{if(Array.isArray(a))spawnAnimal(a[0],+a[1]||0,+a[2]||0,+a[3]||0)})}
+ if(Array.isArray(SAVED.an)){while(cows.length){scene.remove(cows.pop().g)}SAVED.an.slice(0,40).forEach(a=>{if(Array.isArray(a))spawnAnimal(a[0],+a[1]||0,+a[2]||0,+a[3]||0,undefined,!!a[4])})}
  creative=!!SAVED.creative;document.getElementById('hearts').style.display=creative?'none':'flex';document.getElementById('food').style.display=creative?'none':'block';
  if(SAVED.dim&&worlds[SAVED.dim]&&SAVED.dim!=='over')setDim(SAVED.dim);
  if(Array.isArray(SAVED.p)&&SAVED.p.length>=5&&SAVED.p[1]>-10&&SAVED.p[1]<H+20){P.x=+SAVED.p[0];P.y=+SAVED.p[1]+.05;P.z=+SAVED.p[2];P.yaw=+SAVED.p[3]||0;P.pitch=+SAVED.p[4]||0;if(hits(P.x,P.y,P.z))respawn()}
@@ -1402,19 +1466,19 @@ function netEvent(from,e){
   if(t==='h'){const id=e[2],dmg=Math.max(0,Math.min(20,+e[3]||0)),av=NET.av.get(from),ax=av?av.x:P.x,az=av?av.z:P.z,c=cows.find(o=>o.eid===id);
    if(c){c.hp-=dmg;c.flee=3;c.a=Math.atan2(c.x-ax,c.z-az);if(c.hp<=0){scene.remove(c.g);cows.splice(cows.indexOf(c),1);if(!e[4])netEmit(['g',from,AKIND[c.k||'cow'].drop,c.k==='chick'?1:1+((Math.random()*2)|0)])}}
    else{const m=mobs.find(o=>o.eid===id);if(m){m.hp-=dmg;m.killer=from;const a=Math.atan2(m.x-ax,m.z-az);m.kx=Math.sin(a)*7;m.kz=Math.cos(a)*7}}}
-  else if(t==='s'){const k=['cow','pig','chick'][e[2]|0],x=+e[3],y=+e[4],z=+e[5];if(k&&inb(Math.floor(x),Math.floor(y),Math.floor(z)))spawnAnimal(k,x,y,z)}
+  else if(t==='s'){const k=['cow','pig','chick'][e[2]|0],x=+e[3],y=+e[4],z=+e[5];if(k&&inb(Math.floor(x),Math.floor(y),Math.floor(z)))spawnAnimal(k,x,y,z,undefined,true)}
  }
 }
 // everyone except the host draws the host's animals and monsters instead of running their own
 function netEntities(L){
  const seen=new Set();
  for(const q of L){if(!Array.isArray(q))continue;const kind=q[0]|0,id=q[1];seen.add(id);
-  let c=(kind===3?mobs:cows).find(o=>o.eid===id);
+  let c=(kind>=3?mobs:cows).find(o=>o.eid===id);
   if(!c){
-   if(kind===3){const o=mkMob();scene.add(o.g);c={g:o.g,legs:o.legs,x:+q[2],y:+q[3],z:+q[4],a:+q[5]||0,hp:20,kx:0,kz:0,atk:1,ph:0,burned:false};mobs.push(c)}
-   else c=spawnAnimal(['cow','pig','chick'][kind]||'cow',+q[2],+q[3],+q[4],+q[5]||0);
+   if(kind>=3){const k=kind===4?1:0,o=mkMonster(k);scene.add(o.g);c={k,g:o.g,legs:o.legs,x:+q[2],y:+q[3],z:+q[4],a:+q[5]||0,hp:k?10:20,kx:0,kz:0,atk:1,ph:0,burned:false};mobs.push(c)}
+   else c=spawnAnimal(['cow','pig','chick'][kind]||'cow',+q[2],+q[3],+q[4],+q[5]||0,!!q[6]);
    c.eid=id}
-  c.tx=+q[2];c.ty=+q[3];c.tz=+q[4];c.ta=+q[5]||0}
+  c.tx=+q[2];c.ty=+q[3];c.tz=+q[4];c.ta=+q[5]||0;if(kind<3&&!!c.baby!==!!q[6]){c.baby=!!q[6];c.g.scale.setScalar(c.baby?.55:1)}}
  for(let i=cows.length-1;i>=0;i--)if(!seen.has(cows[i].eid)){scene.remove(cows[i].g);cows.splice(i,1)}
  for(let i=mobs.length-1;i>=0;i--)if(!seen.has(mobs[i].eid)){scene.remove(mobs[i].g);mobs.splice(i,1)}
 }
@@ -1478,7 +1542,7 @@ function netUpdate(){
  const st={v:1,h:NET.host?1:0,n:NET.name,p:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)],d:DIMS.indexOf(dim),ev:NET.ev.map(e=>e.d)};
  if(NET.host){st.w=+worldT.toFixed(2);st.c=creative?1:0;if(NET.bulk){st.bn=NET.bulk.n;st.bk=NET.bring}
   if(dim==='over'&&now>NET.enAt){NET.enAt=now+330;for(const c of cows)if(!c.eid)c.eid=++NET.eidN;for(const m of mobs)if(!m.eid)m.eid=++NET.eidN;
-   NET.enL=cows.map(c=>[c.k==='pig'?1:c.k==='chick'?2:0,c.eid,+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),+(c.a%6.2832).toFixed(1)]).concat(mobs.map(m=>[3,m.eid,+m.x.toFixed(1),+m.y.toFixed(1),+m.z.toFixed(1),+(m.a%6.2832).toFixed(1)]))}
+   NET.enL=cows.map(c=>[c.k==='pig'?1:c.k==='chick'?2:0,c.eid,+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),+(c.a%6.2832).toFixed(1),c.baby?1:0]).concat(mobs.map(m=>[m.k?4:3,m.eid,+m.x.toFixed(1),+m.y.toFixed(1),+m.z.toFixed(1),+(m.a%6.2832).toFixed(1)]))}
   st.en=NET.enL}
  if(NET.need)st.nd=1;if(NET.pub)st.j=NET.jt;
  const key=JSON.stringify(st);if(key===NET.lastKey&&now-NET.lastSend<3000)return;NET.lastKey=key;NET.lastSend=now;
