@@ -281,5 +281,10 @@ rep(" if(dragging&&!locked&&dragDist<5)act(btn);\n dragging=false;"," if(draggin
 rep(" else if(dragging){dragDist+=Math.abs(e.movementX)+Math.abs(e.movementY);look(e.movementX,e.movementY)}"," else if(dragging){dragDist+=Math.abs(e.movementX)+Math.abs(e.movementY);if(dragDist>8)mine.down=false;look(e.movementX,e.movementY)}")
 rep("    lookT.id=null;lookT.hold=false}\n  }};","    lookT.id=null;lookT.hold=false}\n  }\n  if(!e.touches.length){mine.down=false;mine.auto=false;clearTimeout(lookT.timer);lookT.id=null;lookT.hold=false;joy.id=null;joy.f=joy.s=0;setKnob(0,0)}};")
 rep(" const it=cur();\n if(!invOpen&&(mine.down||mine.auto)&&target&&target.y>=1){"," const it=cur();mine.auto=false;\n if(!invOpen&&!menuOpen&&mine.down&&target&&target.y>=1){")
+
+# ---------- sprint: double-tap W (or push the touch stick all the way forward)
+rep("let last=performance.now();\nfunction tick(now){","let sprint=false,lastW=0;\naddEventListener('keydown',e=>{if(e.code==='KeyW'&&!e.repeat){const n=performance.now();if(n-lastW<300)sprint=true;lastW=n}});\naddEventListener('keyup',e=>{if(e.code==='KeyW')sprint=false});\naddEventListener('blur',()=>{sprint=false});\nlet last=performance.now();\nfunction tick(now){")
+rep(" const sp=4.6,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);"," const running=(sprint||joy.f>.95)&&f>0&&!invOpen,sp=running?6.9:4.6,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);\n {const want=running?80:70;if(Math.abs(cam.fov-want)>.05){cam.fov+=(want-cam.fov)*Math.min(1,dt*10);cam.updateProjectionMatrix()}}\n if(running&&!creative&&P.ground)exh+=dt*.06;")
+rep("WASD move · Space jump","WASD move · Double-tap W to sprint · Space jump")
 open('blocks/index.html','w').write(s)
 print('ok',len(s))

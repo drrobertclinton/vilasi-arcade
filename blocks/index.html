@@ -93,7 +93,7 @@ canvas{touch-action:none;image-rendering:pixelated}
 <body>
 <canvas id="c"></canvas>
 <div id="cross"></div>
-<div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting</div>
+<div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Double-tap W to sprint · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting</div>
 <div id="name"></div>
 <div id="boss"><div class="t">Void Wyrm</div><div class="b"><div class="f" id="bossF"></div></div></div>
 <div id="hearts"></div><div id="msg"></div><div id="inv"><div id="invp"><div style="margin-bottom:8px;font-size:13px">All blocks — click one to put it in your selected hotbar slot · E closes</div><div id="invgrid"></div></div></div>
@@ -1247,13 +1247,19 @@ if(TOUCH){
  document.getElementById('sinv').addEventListener('touchend',e=>{if(e.target.id==='sinv')closeUI()});
  document.getElementById('inv').addEventListener('touchend',e=>{if(e.target.id==='inv')closeUI()});
 }
+let sprint=false,lastW=0;
+addEventListener('keydown',e=>{if(e.code==='KeyW'&&!e.repeat){const n=performance.now();if(n-lastW<300)sprint=true;lastW=n}});
+addEventListener('keyup',e=>{if(e.code==='KeyW')sprint=false});
+addEventListener('blur',()=>{sprint=false});
 let last=performance.now();
 function tick(now){
  const dt=menuOpen?0:Math.min((now-last)/1000,.05);last=now;
  if(keys.ArrowLeft)look(-400*dt,0);if(keys.ArrowRight)look(400*dt,0);
  if(keys.ArrowUp)look(0,-300*dt);if(keys.ArrowDown)look(0,300*dt);
  const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.f,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.s;
- const sp=4.6,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
+ const running=(sprint||joy.f>.95)&&f>0&&!invOpen,sp=running?6.9:4.6,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);
+ {const want=running?80:70;if(Math.abs(cam.fov-want)>.05){cam.fov+=(want-cam.fov)*Math.min(1,dt*10);cam.updateProjectionMatrix()}}
+ if(running&&!creative&&P.ground)exh+=dt*.06;
  let mx=-sn*f+cs*s,mz=-cs*f-sn*s;const l=Math.hypot(mx,mz)||1;
  P.vx=mx/l*sp*(f||s?1:0);P.vz=mz/l*sp*(f||s?1:0);P.vx+=P.kx;P.vz+=P.kz;P.kx*=Math.pow(.02,dt);P.kz*=Math.pow(.02,dt);
  P.vy-=25*dt;if(P.vy<-40)P.vy=-40;
