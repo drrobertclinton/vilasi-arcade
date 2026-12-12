@@ -100,6 +100,7 @@ canvas{touch-action:none}
 #tBow{right:calc(112px + env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 #tInv{right:calc(12px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
 #tMenu{right:calc(86px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
+#tDrop{right:calc(160px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}
 #tTip{position:fixed;left:0;right:0;top:calc(72px + env(safe-area-inset-top,0px));text-align:center;font-size:12px;text-shadow:2px 2px 0 #3f3f3f;pointer-events:none;z-index:4}
 /* small screens */
 .touch #hearts{left:calc(10px + env(safe-area-inset-left,0px));right:auto;top:calc(10px + env(safe-area-inset-top,0px));bottom:auto}
@@ -125,7 +126,7 @@ canvas{touch-action:none}
 <body>
 <canvas id="c"></canvas>
 <div id="cross"></div>
-<div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Double-tap W to sprint · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting</div>
+<div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Double-tap W to sprint · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting · Q: drop the item in your hand</div>
 <div id="name"></div>
 <div id="boss"><div class="t">Void Wyrm</div><div class="b"><div class="f" id="bossF"></div></div></div>
 <div id="hearts"></div><div id="msg"></div><div id="inv"><div id="invp"><div style="margin-bottom:8px;font-size:13px">All blocks — click one to put it in your selected hotbar slot · E closes</div><div id="invgrid"></div></div></div>
@@ -133,7 +134,7 @@ canvas{touch-action:none}
 <div id="hb"></div><div id="food"></div><div id="curs"></div>
 <div id="mmenu"><div id="mpanel"><h2>Vilasi Blocks</h2><p id="mcur"></p><button id="mres">Back to Game</button><button id="msurv">Play in Survival</button><button id="mcre">Play in Creative</button><button id="msave" class="sm">Save now</button><button id="mnew" class="sm">Start a new world</button><div id="mparty"></div><button id="mback" class="sm">Back to Vilasi Arcade</button></div></div>
 <div id="pchip"></div>
-<div id="tc"><div id="joy"><div id="joyk"></div></div><button class="tb" id="tJump">Jump</button><button class="tb" id="tSprint">Sprint</button><button class="tb" id="tDown">Down</button><button class="tb" id="tBow">Bow</button><button class="tb" id="tInv">Items</button><button class="tb" id="tMenu">Menu</button><div id="tTip">Left side: move · Drag: look · Tap: place or use · Hold: mine or attack · Sprint: tap to switch on or off</div></div>
+<div id="tc"><div id="joy"><div id="joyk"></div></div><button class="tb" id="tJump">Jump</button><button class="tb" id="tSprint">Sprint</button><button class="tb" id="tDown">Down</button><button class="tb" id="tBow">Bow</button><button class="tb" id="tInv">Items</button><button class="tb" id="tDrop">Drop</button><button class="tb" id="tMenu">Menu</button><div id="tTip">Left side: move · Drag: look · Tap: place or use · Hold: mine or attack · Sprint: tap to switch on or off</div></div>
 <div id="sinv"><div id="spanel"><div id="stop"></div><div id="smain"></div><div id="shot"></div></div></div>
 <div id="bar"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -697,6 +698,7 @@ function updateCombat(dt){
  for(let i=arrows.length-1;i>=0;i--){const a=arrows[i];a.v.y-=6*dt;a.m.position.addScaledVector(a.v,dt);a.life-=dt;
   const q=a.m.position;a.m.lookAt(q.x+a.v.x,q.y+a.v.y,q.z+a.v.z);
   let gone=a.life<=0||solid(Math.floor(q.x),Math.floor(q.y),Math.floor(q.z));
+  if(!gone&&NET&&NET.on)for(const [pid,av] of NET.av){if(DIMS[av.d]===dim&&Math.hypot(q.x-av.x,q.y-(av.y+1),q.z-av.z)<.85){netEmit(['p',pid,4]);av.hurt=.3;gone=true;break}}
   if(!gone&&end&&!dr.dead)for(const s of segs)if(s.p.distanceTo(q)<s.r+.35){hitDragon(4);gone=true;break}
   if(gone){scene.remove(a.m);arrows.splice(i,1)}}
  for(let i=spits.length-1;i>=0;i--){const a=spits[i];a.m.position.addScaledVector(a.v,dt);a.life-=dt;const q=a.m.position;
@@ -991,12 +993,14 @@ function attack(){
  if(dim==='over'){for(const c of cows)test(c.x,c.y+(c.k==='chick'?.5:c.k==='pig'?.6:.9),c.z,c.k==='chick'?.5:c.k==='pig'?.7:.9,c,'cow');for(const m of mobs)test(m.x,m.y+1,m.z,.8,m,'mob')}
  if(dim==='nether')for(const m of cinders)test(m.x,m.y+1.5,m.z,.8,m,'mob');
  if(dim==='end'&&!dr.dead)for(const s of segs)test(s.p.x,s.p.y,s.p.z,s.r+.4,s,'dr');
+ if(NET&&NET.on)for(const [pid,av] of NET.av){if(DIMS[av.d]===dim)test(av.x,av.y+1,av.z,.75,{pid,av},'pl')}
  if(!best)return false;
  if(target&&Math.hypot(target.x+.5-o.x,target.y+.5-o.y,target.z+.5-o.z)<bt-.6)return false;
  mine.justHit=true;
  if(atkCd>0)return true;
  atkCd=.5;exh+=.1;useTool(it,1);
- if(kind==='dr')hitDragon(dmg*1.2);
+ if(kind==='pl'){netEmit(['p',best.pid,Math.min(10,dmg)]);best.av.hurt=.3}
+ else if(kind==='dr')hitDragon(dmg*1.2);
  else if(entGuest&&dim==='over'){if(best.eid)netEmit(['h',best.eid,dmg,creative?1:0]);if(kind==='cow')animalSound(best)}
  else if(kind==='cow'){best.hp-=dmg;best.flee=3;best.a=Math.atan2(best.x-P.x,best.z-P.z);animalSound(best);
   if(best.hp<=0){scene.remove(best.g);cows.splice(cows.indexOf(best),1);if(!creative)addItem(AKIND[best.k||'cow'].drop,best.k==='chick'?1:1+((Math.random()*2)|0))}}
@@ -1314,6 +1318,7 @@ if(TOUCH){
  setInterval(()=>{spB.classList.toggle('on',touchSprint)},400);
  tb('tBow',()=>shoot());
  tb('tInv',()=>toggleInv());
+ tb('tDrop',()=>dropHeld(false));
  tb('tMenu',()=>{if(menuOpen)hideMenu(false);else{if(invOpen)closeUI();showMenu()}});
  setInterval(()=>{tDown.style.display=(creative&&flying)?'block':'none'},300);
  document.getElementById('sinv').addEventListener('touchend',e=>{if(e.target.id==='sinv')closeUI()});
@@ -1389,6 +1394,9 @@ function netEmit(d){if(NET.on)NET.ev.push({t:performance.now(),d:[++NET.q].conca
 // things other players ask the host to do: hit an animal or monster, hatch an egg; and item drops handed to whoever earned them
 function netEvent(from,e){
  const t=e[1];
+ if(t==='d'){spawnDrop(String(e[2]),e[3],e[4],e[5],e[6],e[7],e[8],e[9],DIMS[e[10]|0]||'over',e[11],false);return}
+ if(t==='u'){removeDrop(String(e[2]));return}
+ if(t==='p'){if(e[2]===NET.tr.id){const av=NET.av.get(from);if(av&&DIMS[av.d]===dim)damageP(Math.max(1,Math.min(10,+e[3]||1)),av.x,av.z)}return}
  if(t==='g'){if(e[2]===NET.tr.id&&(NAMES[e[3]]||ITEMN[e[3]]))addItem(e[3]|0,Math.max(1,Math.min(8,e[4]|0)))}
  else if(NET.host&&dim==='over'){
   if(t==='h'){const id=e[2],dmg=Math.max(0,Math.min(20,+e[3]||0)),av=NET.av.get(from),ax=av?av.x:P.x,az=av?av.z:P.z,c=cows.find(o=>o.eid===id);
@@ -1431,7 +1439,7 @@ function netUpdate(){
   let dy=a.tyaw-a.yaw;dy=((dy+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;a.yaw+=dy*k;
   const mv=Math.hypot(a.x-ox,a.z-oz)/Math.max(dt,.001);if(mv>.4)a.ph+=dt*9;const sw=mv>.4?Math.sin(a.ph)*.7:0;
   a.limbs[0].rotation.x=sw;a.limbs[1].rotation.x=-sw;a.limbs[2].rotation.x=-sw;a.limbs[3].rotation.x=sw;
-  a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.yaw+Math.PI;a.g.visible=DIMS[a.d]===dim;
+  a.hurt=Math.max(0,(a.hurt||0)-dt);a.g.position.set(a.x,a.y+(a.hurt>0?Math.sin(a.hurt/.3*Math.PI)*.25:0),a.z);a.g.rotation.y=a.yaw+Math.PI+(a.hurt>0?Math.sin(a.hurt*40)*.25:0);a.g.visible=DIMS[a.d]===dim;
  }
  NET.count=count;
  if(NET.pub){ // public server: no fixed owner; the loaded player with the lowest id runs the world, and the next one takes over if they leave
@@ -1499,6 +1507,44 @@ mm.style.backgroundImage='linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url('+t
 let titleUp=false;
 if(!GUEST){titleUp=true;mm.classList.add('title');menuOpen=true;menuAt=performance.now();mm.style.display='flex';document.getElementById('mres').textContent='Play';document.getElementById('mcur').textContent=SAVED?'Your world is saved on this device':'A new world is ready';help.style.display='none'}
 else mm.style.backgroundImage='none';
+// ---- dropped items: Q throws the held item on the ground; walk over it to pick it up ----
+const drops=[];let dropN=0;
+function itemMesh(id){
+ if(id>=1000){let t=itemTexCache[id];if(!t){const im=new Image();t=itemTexCache[id]=new THREE.Texture(im);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;im.onload=()=>{t.needsUpdate=true};im.src=ico(id)}
+  return new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide}))}
+ const p=[],c=[],u=[],ix=[];let n=0;
+ for(let f=0;f<6;f++){const F=FACES[f],ti=tile(id,f),tc=ti%32,tr=Math.floor(ti/32),u0=tc/32+.0003,u1=(tc+1)/32-.0003,v1=1-tr/32-.0003,v0=1-(tr+1)/32+.0003,UV=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+  F.c.forEach((q,j)=>{p.push(q[0]-.5,q[1]-.5,q[2]-.5);c.push(F.s,F.s,F.s);u.push(UV[j][0],UV[j][1])});ix.push(n,n+1,n+2,n,n+2,n+3);n+=4}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);
+ const m=new THREE.Mesh(g,handMat);m.scale.setScalar(.28);return m;
+}
+function spawnDrop(key,id,n,x,y,z,vx,vz,dn,u,mineD){
+ id|=0;n=Math.max(1,Math.min(64,n|0));if(!(NAMES[id]||ITEMN[id])||drops.some(d=>d.key===key))return;
+ while(drops.length>=60){const o=drops.shift();scene.remove(o.m)}
+ const m=itemMesh(id);scene.add(m);drops.push({key,id,n,u:u|0,x:+x,y:+y,z:+z,vx:+vx||0,vy:2.5,vz:+vz||0,t:0,dim:dn,m,mine:!!mineD});
+}
+function removeDrop(key){const i=drops.findIndex(d=>d.key===key);if(i<0)return;const d=drops[i];scene.remove(d.m);if(d.id<1000)d.m.geometry.dispose();drops.splice(i,1)}
+function dropHeld(all){
+ if(invOpen||menuOpen)return;const c=cur();if(!c)return;const n=all?c.n:1,id=c.id,u=c.u||0;
+ if(!creative){c.n-=n;if(c.n<=0)SI[hsel-1]=null}renderHB();swingT=.25;
+ const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),key=((NET&&NET.tr)?NET.tr.id:'me')+':'+(++dropN),x=P.x+d.x*.5,y=P.y+1.3,z=P.z+d.z*.5,vx=d.x*4.5,vz=d.z*4.5;
+ spawnDrop(key,id,n,x,y,z,vx,vz,dim,u,true);
+ netEmit(['d',key,id,n,+x.toFixed(2),+y.toFixed(2),+z.toFixed(2),+vx.toFixed(1),+vz.toFixed(1),DIMS.indexOf(dim),u]);
+}
+function updateDrops(dt){
+ for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;d.m.visible=d.dim===dim;
+  if(d.t>300||d.y<-30){removeDrop(d.key);continue}
+  if(d.dim!==dim)continue;
+  d.vy-=18*dt;let ny=d.y+d.vy*dt;
+  if(d.vy<=0&&solid(Math.floor(d.x),Math.floor(ny-.2),Math.floor(d.z))){ny=Math.floor(ny-.2)+1.2;d.vy=0;d.vx*=Math.pow(.02,dt);d.vz*=Math.pow(.02,dt)}
+  const nx=d.x+d.vx*dt,nz=d.z+d.vz*dt;if(!solid(Math.floor(nx),Math.floor(ny),Math.floor(nz))){d.x=nx;d.z=nz}else d.vx=d.vz=0;d.y=ny;
+  d.m.position.set(d.x,d.y+Math.sin(d.t*3)*.05,d.z);d.m.rotation.y+=dt*1.6;
+  if(d.t>(d.mine?1.5:.5)&&!invOpen&&Math.hypot(P.x-d.x,P.y+.7-d.y,P.z-d.z)<1.4){
+   const left=creative?0:addItem(d.id,d.n,d.u);
+   if(left<d.n){if(left>0)d.n=left;else{netEmit(['u',d.key]);removeDrop(d.key)}}}
+ }
+}
+addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)dropHeld(e.shiftKey)});
 let sprint=false,lastW=0;
 addEventListener('keydown',e=>{if(e.code==='KeyW'&&!e.repeat){const n=performance.now();if(n-lastW<300)sprint=true;lastW=n}});
 addEventListener('keyup',e=>{if(e.code==='KeyW')sprint=false});
@@ -1528,7 +1574,7 @@ function tick(now){
  if(portalCd<=0&&(pbk===9||pbk===11))goDim(dim==='over'?(pbk===9?'end':'nether'):'over');
  target=ray();
  if(target){hl.visible=true;hl.position.set(target.x+.5,target.y+.5,target.z+.5)}else hl.visible=false;
- updateHand(dt);updateChips(dt);
+ updateHand(dt);updateChips(dt);updateDrops(dt);
  renderer.render(scene,cam);requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);

@@ -623,5 +623,67 @@ rep("  let best=NET.need?null:tr.id;for(const [id,o] of tr.others){const p=o.p;i
     "  let best=NET.need?null:tr.id,bj=NET.need?Infinity:NET.jt;for(const [id,o] of tr.others){const p=o.p;if(!p||p.v!==1||p.nd)continue;const j=+p.j||0;if(best===null||j<bj||(j===bj&&id<best)){best=id;bj=j}}")
 rep(" if(NET.need)st.nd=1;"," if(NET.need)st.nd=1;if(NET.pub)st.j=NET.jt;")
 rep("const PUBCODE='PUB1';let entGuest=false;","const PUBCODE='PUB1';let entGuest=false;NET.jt=Date.now();")
+
+# ================= Q drops the held item; players can hit each other in parties and servers =================
+DROPJS = r"""// ---- dropped items: Q throws the held item on the ground; walk over it to pick it up ----
+const drops=[];let dropN=0;
+function itemMesh(id){
+ if(id>=1000){let t=itemTexCache[id];if(!t){const im=new Image();t=itemTexCache[id]=new THREE.Texture(im);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;im.onload=()=>{t.needsUpdate=true};im.src=ico(id)}
+  return new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide}))}
+ const p=[],c=[],u=[],ix=[];let n=0;
+ for(let f=0;f<6;f++){const F=FACES[f],ti=tile(id,f),tc=ti%32,tr=Math.floor(ti/32),u0=tc/32+.0003,u1=(tc+1)/32-.0003,v1=1-tr/32-.0003,v0=1-(tr+1)/32+.0003,UV=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+  F.c.forEach((q,j)=>{p.push(q[0]-.5,q[1]-.5,q[2]-.5);c.push(F.s,F.s,F.s);u.push(UV[j][0],UV[j][1])});ix.push(n,n+1,n+2,n,n+2,n+3);n+=4}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);
+ const m=new THREE.Mesh(g,handMat);m.scale.setScalar(.28);return m;
+}
+function spawnDrop(key,id,n,x,y,z,vx,vz,dn,u,mineD){
+ id|=0;n=Math.max(1,Math.min(64,n|0));if(!(NAMES[id]||ITEMN[id])||drops.some(d=>d.key===key))return;
+ while(drops.length>=60){const o=drops.shift();scene.remove(o.m)}
+ const m=itemMesh(id);scene.add(m);drops.push({key,id,n,u:u|0,x:+x,y:+y,z:+z,vx:+vx||0,vy:2.5,vz:+vz||0,t:0,dim:dn,m,mine:!!mineD});
+}
+function removeDrop(key){const i=drops.findIndex(d=>d.key===key);if(i<0)return;const d=drops[i];scene.remove(d.m);if(d.id<1000)d.m.geometry.dispose();drops.splice(i,1)}
+function dropHeld(all){
+ if(invOpen||menuOpen)return;const c=cur();if(!c)return;const n=all?c.n:1,id=c.id,u=c.u||0;
+ if(!creative){c.n-=n;if(c.n<=0)SI[hsel-1]=null}renderHB();swingT=.25;
+ const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),key=((NET&&NET.tr)?NET.tr.id:'me')+':'+(++dropN),x=P.x+d.x*.5,y=P.y+1.3,z=P.z+d.z*.5,vx=d.x*4.5,vz=d.z*4.5;
+ spawnDrop(key,id,n,x,y,z,vx,vz,dim,u,true);
+ netEmit(['d',key,id,n,+x.toFixed(2),+y.toFixed(2),+z.toFixed(2),+vx.toFixed(1),+vz.toFixed(1),DIMS.indexOf(dim),u]);
+}
+function updateDrops(dt){
+ for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.t+=dt;d.m.visible=d.dim===dim;
+  if(d.t>300||d.y<-30){removeDrop(d.key);continue}
+  if(d.dim!==dim)continue;
+  d.vy-=18*dt;let ny=d.y+d.vy*dt;
+  if(d.vy<=0&&solid(Math.floor(d.x),Math.floor(ny-.2),Math.floor(d.z))){ny=Math.floor(ny-.2)+1.2;d.vy=0;d.vx*=Math.pow(.02,dt);d.vz*=Math.pow(.02,dt)}
+  const nx=d.x+d.vx*dt,nz=d.z+d.vz*dt;if(!solid(Math.floor(nx),Math.floor(ny),Math.floor(nz))){d.x=nx;d.z=nz}else d.vx=d.vz=0;d.y=ny;
+  d.m.position.set(d.x,d.y+Math.sin(d.t*3)*.05,d.z);d.m.rotation.y+=dt*1.6;
+  if(d.t>(d.mine?1.5:.5)&&!invOpen&&Math.hypot(P.x-d.x,P.y+.7-d.y,P.z-d.z)<1.4){
+   const left=creative?0:addItem(d.id,d.n,d.u);
+   if(left<d.n){if(left>0)d.n=left;else{netEmit(['u',d.key]);removeDrop(d.key)}}}
+ }
+}
+addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)dropHeld(e.shiftKey)});
+"""
+rep("let sprint=false,lastW=0;",DROPJS+"let sprint=false,lastW=0;")
+rep(" updateHand(dt);updateChips(dt);"," updateHand(dt);updateChips(dt);updateDrops(dt);")
+rep("<br>E: inventory & crafting","<br>E: inventory & crafting · Q: drop the item in your hand")
+rep('<button class="tb" id="tInv">Items</button>','<button class="tb" id="tInv">Items</button><button class="tb" id="tDrop">Drop</button>')
+rep("#tMenu{right:calc(86px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}","#tMenu{right:calc(86px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}\n#tDrop{right:calc(160px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px))}")
+rep(" tb('tInv',()=>toggleInv());"," tb('tInv',()=>toggleInv());\n tb('tDrop',()=>dropHeld(false));")
+# shared drops and player-versus-player hits travel as party events
+rep("function netEvent(from,e){\n const t=e[1];","""function netEvent(from,e){
+ const t=e[1];
+ if(t==='d'){spawnDrop(String(e[2]),e[3],e[4],e[5],e[6],e[7],e[8],e[9],DIMS[e[10]|0]||'over',e[11],false);return}
+ if(t==='u'){removeDrop(String(e[2]));return}
+ if(t==='p'){if(e[2]===NET.tr.id){const av=NET.av.get(from);if(av&&DIMS[av.d]===dim)damageP(Math.max(1,Math.min(10,+e[3]||1)),av.x,av.z)}return}""")
+rep(" if(dim==='end'&&!dr.dead)for(const s of segs)test(s.p.x,s.p.y,s.p.z,s.r+.4,s,'dr');\n if(!best)return false;",
+    " if(dim==='end'&&!dr.dead)for(const s of segs)test(s.p.x,s.p.y,s.p.z,s.r+.4,s,'dr');\n"
+    " if(NET&&NET.on)for(const [pid,av] of NET.av){if(DIMS[av.d]===dim)test(av.x,av.y+1,av.z,.75,{pid,av},'pl')}\n if(!best)return false;")
+rep(" if(kind==='dr')hitDragon(dmg*1.2);\n"," if(kind==='pl'){netEmit(['p',best.pid,Math.min(10,dmg)]);best.av.hurt=.3}\n else if(kind==='dr')hitDragon(dmg*1.2);\n")
+rep("  let gone=a.life<=0||solid(Math.floor(q.x),Math.floor(q.y),Math.floor(q.z));\n  if(!gone&&end&&!dr.dead)for(const s of segs)",
+    "  let gone=a.life<=0||solid(Math.floor(q.x),Math.floor(q.y),Math.floor(q.z));\n"
+    "  if(!gone&&NET&&NET.on)for(const [pid,av] of NET.av){if(DIMS[av.d]===dim&&Math.hypot(q.x-av.x,q.y-(av.y+1),q.z-av.z)<.85){netEmit(['p',pid,4]);av.hurt=.3;gone=true;break}}\n"
+    "  if(!gone&&end&&!dr.dead)for(const s of segs)")
+rep("  a.g.position.set(a.x,a.y,a.z);a.g.rotation.y=a.yaw+Math.PI;a.g.visible=DIMS[a.d]===dim;","  a.hurt=Math.max(0,(a.hurt||0)-dt);a.g.position.set(a.x,a.y+(a.hurt>0?Math.sin(a.hurt/.3*Math.PI)*.25:0),a.z);a.g.rotation.y=a.yaw+Math.PI+(a.hurt>0?Math.sin(a.hurt*40)*.25:0);a.g.visible=DIMS[a.d]===dim;")
 open('blocks/index.html','w').write(s)
 print('ok',len(s))
