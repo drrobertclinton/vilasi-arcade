@@ -790,5 +790,96 @@ for a,b in [("'End Stone'","'Void Stone'"),("'End Bricks'","'Void Bricks'"),("'N
             ("'Warped Planks'","'Twisted Planks'"),("'Warped Stem'","'Twisted Stalk'"),("'Sea Lantern'","'Tide Lantern'"),
             ("'The Nether — mind the lava!","'The Underrealm — mind the lava!"),("'The portal to the End opens!'","'The portal to the Void opens!'")]:
     rep(a,b)
+# ================= creative menu: every block and every item =================
+rep("const icoCache={};","""const icoCache={};
+// the creative menu lists every block and every item the game knows, blocks first, then items
+function fillCreative(){
+ const ids=[];for(let b=1;b<NAMES.length;b++)if(NAMES[b])ids.push(b);
+ Object.keys(ITEMN).map(Number).sort((a,b)=>a-b).forEach(k=>{if(ITEMN[k])ids.push(k)});
+ PAL.length=0;ids.forEach(id=>PAL.push(id));invGrid.innerHTML='';
+ PAL.forEach(id=>{const d=document.createElement('div');d.className='it';d.title=nm(id);d.style.background='url('+ico(id)+') center/cover';d.style.imageRendering='pixelated';d.onclick=()=>{CRS[hsel-1]={id,n:isTool(id)?1:64,u:0};renderHB();msg(nm(id))};invGrid.appendChild(d)});
+}""")
+rep("All blocks — click one to put it in your selected hotbar slot · E closes","Every block and item · tap one to put it in your selected hotbar slot · E closes")
+
+# ================= a 500 x 500 world =================
+# The old 150 x 150 world sits unchanged in the middle (the terrain noise is shifted by OFF), so saved worlds still fit.
+rep("const W=150,H=96,D=150,CS=16;","const W=500,H=96,D=500,CS=16,OFF=175;")
+a=s.index("const OY=60;");b=s.index("const worlds={over:B,end:E,nether:N};")
+gen=s[a:b]
+def shift(g):
+    out=[];i=0
+    while True:
+        m=re.search(r'\b(hash|vn)\(',g[i:])
+        if not m: out.append(g[i:]);break
+        st=i+m.end();out.append(g[i:st]);depth=1;j=st
+        while depth:
+            if g[j]=='(':depth+=1
+            elif g[j]==')':depth-=1
+            j+=1
+        args=g[st:j-1]
+        args=re.sub(r'\bx\b','(x-OFF)',args);args=re.sub(r'\bz\b','(z-OFF)',args)
+        args=re.sub(r'\bSX\b','(SX-OFF)',args);args=re.sub(r'\bSZ\b','(SZ-OFF)',args)
+        out.append(args+')');i=j
+    return ''.join(out)
+s=s[:a]+shift(gen)+s[b:]
+
+# the untouched world is kept packed (runs of blocks per column) instead of as full copies: saves about 140 MB
+rep("const SAVE_KEY='vilasi_blocks_world_v2',PRIS={over:B.slice(),end:E.slice(),nether:N.slice()},dirtyCh=new Set();",
+"""function packWorld(A){const C=W*D,off=new Uint32Array(C+1);let n=0;
+ for(let c=0;c<C;c++){off[c]=n;let p=-1;for(let k=c,y=0;y<H;y++,k+=C){const v=A[k];if(v!==p){n++;p=v}}}off[C]=n;
+ const val=new Uint16Array(n),top=new Uint8Array(n);n=0;
+ for(let c=0;c<C;c++){let p=-1;for(let k=c,y=0;y<H;y++,k+=C){const v=A[k];if(v!==p){val[n++]=v;p=v}top[n-1]=y}}
+ return{at(i){const c=i%C,y=(i/C)|0;for(let r=off[c],e=off[c+1];r<e;r++)if(y<=top[r])return val[r];return 0}}}
+const SAVE_KEY='vilasi_blocks_world_v3',PRIS={over:packWorld(B),end:packWorld(E),nether:packWorld(N)},dirtyCh=new Set();""")
+rep("if(A[i]!==Pz[i])out.push(i,A[i])","if(A[i]!==Pz.at(i))out.push(i,A[i])")
+rep("if(PRIS.over[I(x,heights[x][z],z)]!==1","if(PRIS.over.at(I(x,heights[x][z],z))!==1")
+# worlds saved on the old 150 x 150 map are moved into the middle of the new one (the old save is left in place as a backup)
+rep("if(!SAVED||typeof SAVED!=='object')SAVED=null;","""if(!SAVED&&!GUEST){try{const o=JSON.parse(localStorage.getItem('vilasi_blocks_world_v2')||'null');
+ if(o&&typeof o==='object'){const OW=150,ch={};
+  if(o.ch&&typeof o.ch==='object')for(const k in o.ch){const dn=k.split(':')[0],a=o.ch[k];if(!Array.isArray(a))continue;
+   for(let j=0;j+1<a.length;j+=2){const i=a[j];if(!(i>=0&&i<OW*OW*H))continue;const nx=i%OW+OFF,nz=((i/OW)|0)%OW+OFF,y=(i/(OW*OW))|0,ck=dn+':'+Math.floor(nx/CS)+','+Math.floor(nz/CS);(ch[ck]=ch[ck]||[]).push(I(nx,y,nz),a[j+1])}}
+  o.ch=ch;if(Array.isArray(o.p)){o.p[0]=+o.p[0]+OFF;o.p[2]=+o.p[2]+OFF}
+  if(o.fur&&typeof o.fur==='object'){const f={};for(const k in o.fur){const q=k.split(',');f[(+q[0]+OFF)+','+q[1]+','+(+q[2]+OFF)]=o.fur[k]}o.fur=f}
+  if(Array.isArray(o.an))o.an.forEach(q=>{if(Array.isArray(q)){q[1]=+q[1]+OFF;q[3]=+q[3]+OFF}});
+  SAVED=o}}catch(_){}}
+if(!SAVED||typeof SAVED!=='object')SAVED=null;""")
+
+# only the chunks near the player get drawn; more are drawn as you walk and far ones are let go
+rep("for(let i=0;i<Math.ceil(W/CS);i++)for(let j=0;j<Math.ceil(D/CS);j++)build(i,j);\nfunction rebuildAround(x,z){","""const VR=7;
+function dropMesh(k){scene.remove(meshes[k]);meshes[k].geometry.dispose();delete meshes[k];if(NET&&NET.shadow){const sk=dim+':'+k;if(!NET.nd.has(sk))NET.shadow.delete(sk)}}
+function stream(){
+ const pcx=Math.floor(P.x/CS),pcz=Math.floor(P.z/CS),NX=Math.ceil(W/CS),NZ=Math.ceil(D/CS),far=(VR+2)*(VR+2),need=[];
+ for(const k in meshes){const q=k.split(','),dx=+q[0]-pcx,dz=+q[1]-pcz;if(dx*dx+dz*dz>far)dropMesh(k)}
+ for(let dx=-VR;dx<=VR;dx++)for(let dz=-VR;dz<=VR;dz++){const r=dx*dx+dz*dz,cx=pcx+dx,cz=pcz+dz;if(r>VR*VR||cx<0||cz<0||cx>=NX||cz>=NZ||meshes[cx+','+cz])continue;need.push([r,cx,cz])}
+ need.sort((a,b)=>a[0]-b[0]);let n=0;for(const q of need){if(n>=2&&q[0]>4)break;build(q[1],q[2]);n++}
+}
+const rbl=(cx,cz)=>{if(meshes[cx+','+cz])build(cx,cz)};
+function rebuildAround(x,z){""")
+a=s.index("function rebuildAround(x,z){");b=s.index("\n}",a)
+s=s[:a]+s[a:b].replace("build(","rbl(")+s[b:]
+rep("function build(cx,cz){","function build(cx,cz){\n if(NET&&NET.shadow&&!NET.shadow.has(dim+':'+cx+','+cz))snapChunk(dim,cx+','+cz);")
+rep(" for(const k in meshes)scene.remove(meshes[k]);\n dim=d;B=worlds[d];meshes=sets[d];\n if(Object.keys(meshes).length){for(const k in meshes)scene.add(meshes[k])}\n else{for(let i=0;i<Math.ceil(W/CS);i++)for(let j=0;j<Math.ceil(D/CS);j++)build(i,j)}",
+    " for(const k in meshes)dropMesh(k);\n dim=d;B=worlds[d];meshes=sets[d];")
+rep("if(NET&&NET.stale[d]&&NET.stale[d].size){for(const k of NET.stale[d]){const q=k.split(',');build(+q[0],+q[1])}NET.stale[d].clear()}",
+    "if(NET&&NET.stale[d]&&NET.stale[d].size){for(const k of NET.stale[d]){const q=k.split(',');rbl(+q[0],+q[1])}NET.stale[d].clear()}")
+rep("function tick(now){","function tick(now){\n stream();")
+
+# party: the "what everyone has seen" copy is kept per chunk instead of three whole-world copies
+rep("NET.shadow={over:worlds.over.slice(),end:worlds.end.slice(),nether:worlds.nether.slice()};","NET.shadow=new Map();for(const k in meshes)snapChunk(dim,k);")
+rep("let netLast=performance.now();","""function snapChunk(dn,k){const q=k.split(','),cx=+q[0],cz=+q[1],A=worlds[dn],S=new Uint16Array(CS*CS*H);
+ for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++)S[((x-cx*CS)*CS+(z-cz*CS))*H+y]=A[I(x,y,z)];
+ NET.shadow.set(dn+':'+k,S);return S}
+let netLast=performance.now();""")
+rep(" NET.shadow[dn][i]=v;if(A[i]===v)return;A[i]=v;",
+    " {const x=i%W,z=Math.floor(i/W)%D,y=Math.floor(i/(W*D)),cx=Math.floor(x/CS),cz=Math.floor(z/CS),S=NET.shadow&&NET.shadow.get(dn+':'+cx+','+cz);if(S)S[((x-cx*CS)*CS+(z-cz*CS))*H+y]=v}\n if(A[i]===v)return;A[i]=v;")
+rep("S=NET.shadow[sp[0]],di=DIMS.indexOf(sp[0]);","S=NET.shadow.get(k)||snapChunk(sp[0],sp[1]),di=DIMS.indexOf(sp[0]);")
+rep("const i=I(x,y,z);\n   if(A[i]!==S[i]){if(made>=80)break scan;S[i]=A[i];","const i=I(x,y,z),si=((x-cx*CS)*CS+(z-cz*CS))*H+y;\n   if(A[i]!==S[si]){if(made>=80)break scan;S[si]=A[i];")
+rep("if(sp[0]===dim){build(+q[0],+q[1]);nb++}","if(sp[0]===dim){rbl(+q[0],+q[1]);nb++}")
+# players on the old small map and the new big map cannot mix (their block numbers differ)
+rep("p.v!==1","p.v!==2",2)
+rep("const st={v:1,","const st={v:2,")
+
+# creative list is filled once every name exists
+rep("</script>\n</body>","fillCreative();\n</script>\n</body>")
 open('blocks/index.html','w').write(s)
 print('ok',len(s))

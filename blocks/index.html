@@ -129,7 +129,7 @@ canvas{touch-action:none}
 <div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Double-tap W to sprint · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting · Q: drop the item in your hand</div>
 <div id="name"></div>
 <div id="boss"><div class="t">Void Wyrm</div><div class="b"><div class="f" id="bossF"></div></div></div>
-<div id="hearts"></div><div id="msg"></div><div id="inv"><div id="invp"><div style="margin-bottom:8px;font-size:13px">All blocks — click one to put it in your selected hotbar slot · E closes</div><div id="invgrid"></div></div></div>
+<div id="hearts"></div><div id="msg"></div><div id="inv"><div id="invp"><div style="margin-bottom:8px;font-size:13px">Every block and item · tap one to put it in your selected hotbar slot · E closes</div><div id="invgrid"></div></div></div>
 <div id="hurt"></div>
 <div id="hb"></div><div id="food"></div><div id="curs"></div>
 <div id="mmenu"><div id="mpanel"><h2>Vilasi Blocks</h2><p id="mcur"></p><button id="mres">Back to Game</button><button id="msurv">Play in Survival</button><button id="mcre">Play in Creative</button><button id="msave" class="sm">Save now</button><button id="mnew" class="sm">Start a new world</button><div id="mparty"></div><button id="mback" class="sm">Back to Vilasi Arcade</button></div></div>
@@ -139,7 +139,7 @@ canvas{touch-action:none}
 <div id="bar"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const W=150,H=96,D=150,CS=16;let dim='over';
+const W=500,H=96,D=500,CS=16,OFF=175;let dim='over';
 let B=new Uint16Array(W*H*D);
 const I=(x,y,z)=>x+W*(z+D*y);
 const inb=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<W&&y<H&&z<D;
@@ -150,21 +150,21 @@ function vn(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi,u=xf*xf
 const a=hash(xi,zi),b=hash(xi+1,zi),c=hash(xi,zi+1),d=hash(xi+1,zi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 const OY=60;const WL=9+OY;const heights=[];
 for(let x=0;x<W;x++){heights[x]=[];for(let z=0;z<D;z++){
- const h=Math.floor(OY+7+vn(x/18,z/18)*8+vn(x/6,z/6)*3);heights[x][z]=h;
+ const h=Math.floor(OY+7+vn((x-OFF)/18,(z-OFF)/18)*8+vn((x-OFF)/6,(z-OFF)/6)*3);heights[x][z]=h;
  for(let y=0;y<=h;y++){let t=y===h?1:(y>h-4?2:3);
   if(h<=WL+1&&y>h-3)t=14;
   else if(h>=17+OY&&y===h)t=17;
-  else if(t===3){const r=hash(x*1.9+y*7.1,z*2.3+y*3.7);t=r<.025?23:(r<.04&&y<OY+4)?24:(r<.047&&y<OY-6)?25:(r<.052&&y<OY-14)?26:r>.975?16:((y<OY-18||(y<OY-4&&hash(x*.7+y*3.1,z*.9+y*1.3)<(OY-4-y)/14))?53:3)}
+  else if(t===3){const r=hash((x-OFF)*1.9+y*7.1,(z-OFF)*2.3+y*3.7);t=r<.025?23:(r<.04&&y<OY+4)?24:(r<.047&&y<OY-6)?25:(r<.052&&y<OY-14)?26:r>.975?16:((y<OY-18||(y<OY-4&&hash((x-OFF)*.7+y*3.1,(z-OFF)*.9+y*1.3)<(OY-4-y)/14))?53:3)}
   B[I(x,y,z)]=t}
  for(let y=h+1;y<=WL;y++)B[I(x,y,z)]=41;
 }}
 // trees
 for(let x=3;x<W-3;x++)for(let z=3;z<D-3;z++){
- if(hash(x*1.7,z*2.3)<0.986||heights[x][z]<=WL+1)continue;
- const h=heights[x][z],t=4+Math.floor(hash(x,z+9)*3),top=h+t;
+ if(hash((x-OFF)*1.7,(z-OFF)*2.3)<0.986||heights[x][z]<=WL+1)continue;
+ const h=heights[x][z],t=4+Math.floor(hash((x-OFF),(z-OFF)+9)*3),top=h+t;
  for(let y=top-2;y<=top+2;y++){const r=y>=top+2?1:2;
   for(let dx=-r;dx<=r;dx++)for(let dz=-r;dz<=r;dz++){
-   if(r===2&&Math.abs(dx)===2&&Math.abs(dz)===2&&hash(x+dx,z+dz)<.6)continue;
+   if(r===2&&Math.abs(dx)===2&&Math.abs(dz)===2&&hash((x-OFF)+dx,(z-OFF)+dz)<.6)continue;
    if(inb(x+dx,y,z+dz)&&!B[I(x+dx,y,z+dz)])B[I(x+dx,y,z+dz)]=5;}}
  for(let y=h+1;y<=top;y++)B[I(x,y,z)]=4;
 }
@@ -181,7 +181,7 @@ function makePortal(A,x0,h,z,fill,pb=9){
 // hidden underground ring of portal frames (the only way to the End)
 const SX=W/2+48,SZ=D/2-44,SY0=OY-10,FR=[];
 for(let dx=-5;dx<=5;dx++)for(let dz=-5;dz<=5;dz++)for(let y=SY0-1;y<=SY0+6;y++){
- const edge=Math.abs(dx)===5||Math.abs(dz)===5||y===SY0-1||y===SY0+6,r=hash(SX+dx*3.7+y,SZ+dz*1.9);
+ const edge=Math.abs(dx)===5||Math.abs(dz)===5||y===SY0-1||y===SY0+6,r=hash((SX-OFF)+dx*3.7+y,(SZ-OFF)+dz*1.9);
  B[I(SX+dx,y,SZ+dz)]=edge?(r<.25?51:(r<.4?52:20)):0;
 }
 for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)B[I(SX+dx,SY0-1,SZ+dz)]=12;
@@ -189,7 +189,7 @@ for(let i=-1;i<=1;i++)for(const q of[[i,-2],[i,2],[-2,i],[2,i]]){B[I(SX+q[0],SY0
 makePortal(B,NPX,heights[NPX][OPZ],OPZ,2,11);
 const E=new Uint16Array(W*H*D);
 for(let x=0;x<W;x++)for(let z=0;z<D;z++){
- const dx=x-W/2,dz=z-D/2,d=Math.hypot(dx,dz),R=34+vn(x/10,z/10)*8-4;
+ const dx=x-W/2,dz=z-D/2,d=Math.hypot(dx,dz),R=34+vn((x-OFF)/10,(z-OFF)/10)*8-4;
  if(d<R){const dep=Math.floor((1-d/R)*11)+1;for(let y=14-dep;y<=14;y++)if(y>=0)E[I(x,y,z)]=7}
 }
 for(let k=0;k<8;k++){
@@ -200,21 +200,34 @@ makePortal(E,EPX,14,D/2,7);
 // the Nether: cavern of rock, lava lakes and glowing ember blocks
 const N=new Uint16Array(W*H*D);
 for(let x=0;x<W;x++)for(let z=0;z<D;z++){
- const ft=6+Math.floor(vn(x/14+50,z/14)*10+vn(x/5,z/5)*2),ct=27-Math.floor(vn(x/12,z/12+80)*7+vn(x/4,z/4)*2);
+ const ft=6+Math.floor(vn((x-OFF)/14+50,(z-OFF)/14)*10+vn((x-OFF)/5,(z-OFF)/5)*2),ct=27-Math.floor(vn((x-OFF)/12,(z-OFF)/12+80)*7+vn((x-OFF)/4,(z-OFF)/4)*2);
  for(let y=0;y<=ft;y++)N[I(x,y,z)]=10;
  for(let y=ct;y<H;y++)N[I(x,y,z)]=10;
  for(let y=ft+1;y<=9;y++)N[I(x,y,z)]=12;
- if(hash(x*3.1,z*1.7)<.012)N[I(x,ct,z)]=13;
- else if(hash(x*1.3,z*4.1)>.992&&ft>=9)N[I(x,ft,z)]=13;
+ if(hash((x-OFF)*3.1,(z-OFF)*1.7)<.012)N[I(x,ct,z)]=13;
+ else if(hash((x-OFF)*1.3,(z-OFF)*4.1)>.992&&ft>=9)N[I(x,ft,z)]=13;
 }
 makePortal(N,EPX,14,D/2,10,11);
 for(let dx=-1;dx<=4;dx++)for(let dz=-2;dz<=4;dz++)for(let y=1;y<=14;y++){const k=I(EPX+dx,y,D/2+dz);if(!N[k]||N[k]===12)N[k]=10}
 const worlds={over:B,end:E,nether:N};
 // ---- saved world: only the blocks that differ from the freshly made world are stored, per 16x16 column ----
-const SAVE_KEY='vilasi_blocks_world_v2',PRIS={over:B.slice(),end:E.slice(),nether:N.slice()},dirtyCh=new Set();
+function packWorld(A){const C=W*D,off=new Uint32Array(C+1);let n=0;
+ for(let c=0;c<C;c++){off[c]=n;let p=-1;for(let k=c,y=0;y<H;y++,k+=C){const v=A[k];if(v!==p){n++;p=v}}}off[C]=n;
+ const val=new Uint16Array(n),top=new Uint8Array(n);n=0;
+ for(let c=0;c<C;c++){let p=-1;for(let k=c,y=0;y<H;y++,k+=C){const v=A[k];if(v!==p){val[n++]=v;p=v}top[n-1]=y}}
+ return{at(i){const c=i%C,y=(i/C)|0;for(let r=off[c],e=off[c+1];r<e;r++)if(y<=top[r])return val[r];return 0}}}
+const SAVE_KEY='vilasi_blocks_world_v3',PRIS={over:packWorld(B),end:packWorld(E),nether:packWorld(N)},dirtyCh=new Set();
 let SAVED=null,noSave=false,NET=null;try{SAVED=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(_){SAVED=null}
 // joining a friend's party: start from the fresh world (the host sends theirs) and leave your own saved world untouched
 const PARTY=((location.search.match(/[?&]party=([A-Za-z0-9]{4})/)||[])[1]||'').toUpperCase(),GUEST=!!PARTY;if(GUEST){SAVED=null;noSave=true}
+if(!SAVED&&!GUEST){try{const o=JSON.parse(localStorage.getItem('vilasi_blocks_world_v2')||'null');
+ if(o&&typeof o==='object'){const OW=150,ch={};
+  if(o.ch&&typeof o.ch==='object')for(const k in o.ch){const dn=k.split(':')[0],a=o.ch[k];if(!Array.isArray(a))continue;
+   for(let j=0;j+1<a.length;j+=2){const i=a[j];if(!(i>=0&&i<OW*OW*H))continue;const nx=i%OW+OFF,nz=((i/OW)|0)%OW+OFF,y=(i/(OW*OW))|0,ck=dn+':'+Math.floor(nx/CS)+','+Math.floor(nz/CS);(ch[ck]=ch[ck]||[]).push(I(nx,y,nz),a[j+1])}}
+  o.ch=ch;if(Array.isArray(o.p)){o.p[0]=+o.p[0]+OFF;o.p[2]=+o.p[2]+OFF}
+  if(o.fur&&typeof o.fur==='object'){const f={};for(const k in o.fur){const q=k.split(',');f[(+q[0]+OFF)+','+q[1]+','+(+q[2]+OFF)]=o.fur[k]}o.fur=f}
+  if(Array.isArray(o.an))o.an.forEach(q=>{if(Array.isArray(q)){q[1]=+q[1]+OFF;q[3]=+q[3]+OFF}});
+  SAVED=o}}catch(_){}}
 if(!SAVED||typeof SAVED!=='object')SAVED=null;
 const CHD=(SAVED&&SAVED.ch&&typeof SAVED.ch==='object')?SAVED.ch:{};
 for(const k in CHD){const A=worlds[k.split(':')[0]],a=CHD[k];if(!A||!Array.isArray(a))continue;for(let i=0;i+1<a.length;i+=2)if(a[i]>=0&&a[i]<A.length)A[a[i]]=a[i+1]}
@@ -429,6 +442,7 @@ const tileURL=ti=>{const cc=document.createElement('canvas');cc.width=cc.height=
 const sets={over:{},end:{},nether:{}};let meshes=sets.over;
 const occ=(x,y,z)=>{const b=get(x,y,z);return(b&&!TRN[b]&&!PASS[b]&&!(b>=327&&b<=341))?1:0};
 function build(cx,cz){
+ if(NET&&NET.shadow&&!NET.shadow.has(dim+':'+cx+','+cz))snapChunk(dim,cx+','+cz);
  const p=[],c=[],u=[],ix=[];let n=0;
  for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++){
   const t=B[I(x,y,z)];if(!t)continue;
@@ -456,12 +470,20 @@ function build(cx,cz){
  g.setIndex(ix);g.computeBoundingSphere();
  const m=new THREE.Mesh(g,mat);scene.add(m);meshes[key]=m;
 }
-for(let i=0;i<Math.ceil(W/CS);i++)for(let j=0;j<Math.ceil(D/CS);j++)build(i,j);
+const VR=7;
+function dropMesh(k){scene.remove(meshes[k]);meshes[k].geometry.dispose();delete meshes[k];if(NET&&NET.shadow){const sk=dim+':'+k;if(!NET.nd.has(sk))NET.shadow.delete(sk)}}
+function stream(){
+ const pcx=Math.floor(P.x/CS),pcz=Math.floor(P.z/CS),NX=Math.ceil(W/CS),NZ=Math.ceil(D/CS),far=(VR+2)*(VR+2),need=[];
+ for(const k in meshes){const q=k.split(','),dx=+q[0]-pcx,dz=+q[1]-pcz;if(dx*dx+dz*dz>far)dropMesh(k)}
+ for(let dx=-VR;dx<=VR;dx++)for(let dz=-VR;dz<=VR;dz++){const r=dx*dx+dz*dz,cx=pcx+dx,cz=pcz+dz;if(r>VR*VR||cx<0||cz<0||cx>=NX||cz>=NZ||meshes[cx+','+cz])continue;need.push([r,cx,cz])}
+ need.sort((a,b)=>a[0]-b[0]);let n=0;for(const q of need){if(n>=2&&q[0]>4)break;build(q[1],q[2]);n++}
+}
+const rbl=(cx,cz)=>{if(meshes[cx+','+cz])build(cx,cz)};
 function rebuildAround(x,z){
- const cx=Math.floor(x/CS),cz=Math.floor(z/CS);dirtyCh.add(dim+':'+cx+','+cz);if(NET&&NET.on)NET.nd.add(dim+':'+cx+','+cz);build(cx,cz);
+ const cx=Math.floor(x/CS),cz=Math.floor(z/CS);dirtyCh.add(dim+':'+cx+','+cz);if(NET&&NET.on)NET.nd.add(dim+':'+cx+','+cz);rbl(cx,cz);
  const lx=x-cx*CS,lz=z-cz*CS;
- if(lx===0&&cx>0)build(cx-1,cz);if(lx===CS-1&&cx<Math.ceil(W/CS)-1)build(cx+1,cz);
- if(lz===0&&cz>0)build(cx,cz-1);if(lz===CS-1&&cz<Math.ceil(D/CS)-1)build(cx,cz+1);
+ if(lx===0&&cx>0)rbl(cx-1,cz);if(lx===CS-1&&cx<Math.ceil(W/CS)-1)rbl(cx+1,cz);
+ if(lz===0&&cz>0)rbl(cx,cz-1);if(lz===CS-1&&cz<Math.ceil(D/CS)-1)rbl(cx,cz+1);
 }
 // highlight
 const hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004,1.004,1.004)),new THREE.LineBasicMaterial({color:0x000000}));
@@ -561,14 +583,12 @@ function updateSky(dt){
  const k=(lightLvl()-.2)/.8;clouds.material.color.setScalar(.35+.65*k);
 }
 function setDim(d){
- for(const k in meshes)scene.remove(meshes[k]);
+ for(const k in meshes)dropMesh(k);
  dim=d;B=worlds[d];meshes=sets[d];
- if(Object.keys(meshes).length){for(const k in meshes)scene.add(meshes[k])}
- else{for(let i=0;i<Math.ceil(W/CS);i++)for(let j=0;j<Math.ceil(D/CS);j++)build(i,j)}
  const end=d==='end';
  const nth=d==='nether';scene.background.set(end?0x0a0612:nth?0x2b0a06:0x87ceeb);scene.fog.color.copy(scene.background);
  scene.fog.near=end?20:nth?12:35;scene.fog.far=end?90:nth?65:95;stars.visible=end;dragonG.visible=end&&!dr.gone;
- if(NET&&NET.stale[d]&&NET.stale[d].size){for(const k of NET.stale[d]){const q=k.split(',');build(+q[0],+q[1])}NET.stale[d].clear()}
+ if(NET&&NET.stale[d]&&NET.stale[d].size){for(const k of NET.stale[d]){const q=k.split(',');rbl(+q[0],+q[1])}NET.stale[d].clear()}
 }
 let portalCd=0;
 function goDim(d){const from=dim;
@@ -877,7 +897,7 @@ for(const [k,want,salt] of [['pig',7,40],['chick',8,80]]){let made=0;
  for(let tries=0;made<want&&tries<400;tries++){
   const a=hash(tries+salt,7)*6.283,r=made<3?8+hash(tries+salt,3)*10:22+hash(tries+salt,5)*48;
   const x=Math.floor(Math.min(W-6,Math.max(5,W/2+Math.cos(a)*r))),z=Math.floor(Math.min(D-6,Math.max(5,D/2+Math.sin(a)*r)));
-  if(PRIS.over[I(x,heights[x][z],z)]!==1||B[I(x,heights[x][z]+1,z)])continue;
+  if(PRIS.over.at(I(x,heights[x][z],z))!==1||B[I(x,heights[x][z]+1,z)])continue;
   spawnAnimal(k,x+.5,heights[x][z]+1,z+.5,hash(tries+salt,11)*6.283);made++}}
 function animalSound(c){const q=AKIND[c.k||'cow'].snd;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=c.k==='chick'?'square':'sawtooth';o.frequency.setValueAtTime(q[0],t);o.frequency.linearRampToValueAtTime(q[1],t+q[2]*.85);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(c.k==='chick'?.05:.12,t+.04);g.gain.linearRampToValueAtTime(.001,t+q[2]);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+q[2]+.05)}catch(_){}}
 // ================= SURVIVAL MODE =================
@@ -932,6 +952,13 @@ function drawIcon(g,id){
  }
 }
 const icoCache={};
+// the creative menu lists every block and every item the game knows, blocks first, then items
+function fillCreative(){
+ const ids=[];for(let b=1;b<NAMES.length;b++)if(NAMES[b])ids.push(b);
+ Object.keys(ITEMN).map(Number).sort((a,b)=>a-b).forEach(k=>{if(ITEMN[k])ids.push(k)});
+ PAL.length=0;ids.forEach(id=>PAL.push(id));invGrid.innerHTML='';
+ PAL.forEach(id=>{const d=document.createElement('div');d.className='it';d.title=nm(id);d.style.background='url('+ico(id)+') center/cover';d.style.imageRendering='pixelated';d.onclick=()=>{CRS[hsel-1]={id,n:isTool(id)?1:64,u:0};renderHB();msg(nm(id))};invGrid.appendChild(d)});
+}
 function ico(id){
  if(icoCache[id])return icoCache[id];
  let u;if(id<1000)u=tileURL(tile(id,2));else{const c=document.createElement('canvas');c.width=c.height=16;drawIcon(c.getContext('2d'),id);u=c.toDataURL()}
@@ -1324,7 +1351,7 @@ function updateHand(dt){
 // ---- saving: the world's changed blocks, your items and where you are ----
 function diffChunks(){
   for(const k of dirtyCh){const sp=k.split(':'),cc=sp[1].split(','),cx=+cc[0],cz=+cc[1],A=worlds[sp[0]],Pz=PRIS[sp[0]],out=[];
-   for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++){const i=I(x,y,z);if(A[i]!==Pz[i])out.push(i,A[i])}
+   for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++){const i=I(x,y,z);if(A[i]!==Pz.at(i))out.push(i,A[i])}
    if(out.length)CHD[k]=out;else delete CHD[k]}
   dirtyCh.clear();
 }
@@ -1426,7 +1453,7 @@ const FAKENET=/[?&]fakenet/.test(location.search)&&typeof BroadcastChannel!=='un
 function netStart(code,host){
  if(NET.on||NET.status==='Connecting...')return;NET.status='Connecting...';renderParty();
  (FAKENET?Promise.resolve(netFake(code)):Promise.race([netFb(code),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),12000))])).then(tr=>{
-  NET.tr=tr;NET.host=host;NET.code=code;NET.shadow={over:worlds.over.slice(),end:worlds.end.slice(),nether:worlds.nether.slice()};
+  NET.tr=tr;NET.host=host;NET.code=code;NET.shadow=new Map();for(const k in meshes)snapChunk(dim,k);
   let hsh=0;for(let i=0;i<tr.id.length;i++)hsh=(hsh*31+tr.id.charCodeAt(i))>>>0;NET.name='Player '+(10+hsh%90);
   NET.status='';NET.joinedAt=performance.now();NET.on=true;renderParty();
   if(NET.pub){creative=true;document.getElementById('hearts').style.display='none';document.getElementById('food').style.display='none';renderHB()}
@@ -1440,7 +1467,8 @@ function netLeave(){
 }
 function netApply(di,i,v){
  const dn=DIMS[di],A=worlds[dn];i|=0;v|=0;if(!A||i<0||i>=A.length||!(v===0||NAMES[v]!==undefined))return;
- NET.shadow[dn][i]=v;if(A[i]===v)return;A[i]=v;
+ {const x=i%W,z=Math.floor(i/W)%D,y=Math.floor(i/(W*D)),cx=Math.floor(x/CS),cz=Math.floor(z/CS),S=NET.shadow&&NET.shadow.get(dn+':'+cx+','+cz);if(S)S[((x-cx*CS)*CS+(z-cz*CS))*H+y]=v}
+ if(A[i]===v)return;A[i]=v;
  const x=i%W,z=Math.floor(i/W)%D,cx=Math.floor(x/CS),cz=Math.floor(z/CS),lx=x-cx*CS,lz=z-cz*CS,NX=Math.ceil(W/CS),NZ=Math.ceil(D/CS);
  NET.rb.add(dn+':'+cx+','+cz);
  if(lx===0&&cx>0)NET.rb.add(dn+':'+(cx-1)+','+cz);if(lx===CS-1&&cx<NX-1)NET.rb.add(dn+':'+(cx+1)+','+cz);
@@ -1492,13 +1520,16 @@ function netEntities(L){
  for(let i=cows.length-1;i>=0;i--)if(!seen.has(cows[i].eid)){scene.remove(cows[i].g);cows.splice(i,1)}
  for(let i=mobs.length-1;i>=0;i--)if(!seen.has(mobs[i].eid)){scene.remove(mobs[i].g);mobs.splice(i,1)}
 }
+function snapChunk(dn,k){const q=k.split(','),cx=+q[0],cz=+q[1],A=worlds[dn],S=new Uint16Array(CS*CS*H);
+ for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++)S[((x-cx*CS)*CS+(z-cz*CS))*H+y]=A[I(x,y,z)];
+ NET.shadow.set(dn+':'+k,S);return S}
 let netLast=performance.now();
 function netUpdate(){
  if(!NET.on)return;const now=performance.now(),dt=Math.min(.1,(now-netLast)/1000),tr=NET.tr;netLast=now;
  let hostP=null,count=1,wants=false;
  for(const [id,o] of tr.others){
   if(now-o.t>12000){tr.others.delete(id);continue}
-  const p=o.p;if(!p||p.v!==1||!Array.isArray(p.p))continue;count++;if(p.h)hostP=p;if(p.nd)wants=true;
+  const p=o.p;if(!p||p.v!==2||!Array.isArray(p.p))continue;count++;if(p.h)hostP=p;if(p.nd)wants=true;
   if(o.done!==o.t){o.done=o.t;
    let lq=NET.last[id]||0;if(Array.isArray(p.ev))for(const e of p.ev){if(!Array.isArray(e)||!(e[0]>lq))continue;lq=e[0];if(e[1]==='b')netApply(e[2],e[3],e[4]);else netEvent(id,e)}NET.last[id]=lq;
    if(!NET.host&&p.h&&Array.isArray(p.en))netEntities(p.en);
@@ -1517,7 +1548,7 @@ function netUpdate(){
  }
  NET.count=count;
  if(NET.pub){ // public server: no fixed owner; the loaded player with the lowest id runs the world, and the next one takes over if they leave
-  let best=NET.need?null:tr.id,bj=NET.need?Infinity:NET.jt;for(const [id,o] of tr.others){const p=o.p;if(!p||p.v!==1||p.nd)continue;const j=+p.j||0;if(best===null||j<bj||(j===bj&&id<best)){best=id;bj=j}}
+  let best=NET.need?null:tr.id,bj=NET.need?Infinity:NET.jt;for(const [id,o] of tr.others){const p=o.p;if(!p||p.v!==2||p.nd)continue;const j=+p.j||0;if(best===null||j<bj||(j===bj&&id<best)){best=id;bj=j}}
   const was=NET.host;NET.host=best===tr.id;
   if(NET.host&&!was){let mx=0;for(const c of cows)mx=Math.max(mx,c.eid||0);for(const m of mobs)mx=Math.max(mx,m.eid||0);NET.eidN=mx;for(const c of cows){c.tt=c.tt||1;c.flee=0}}
   if(NET.need&&best===null&&now-NET.joinedAt>3500){NET.need=false;NET.modeSet=true;msg('You are the first one here · build something!')}
@@ -1531,14 +1562,14 @@ function netUpdate(){
  }else if(!NET.pub&&!NET.host&&!NET.warned&&now-(NET.hostSeen||NET.joinedAt)>13000){NET.warned=true;
   msg(NET.hostSeen?'The party starter left. You can keep building, but it will not be saved.':'Nobody is in a party with the code '+NET.code)}
  // redraw the parts of the world that changed (a few per frame keeps it smooth)
- let nb=0;for(const k of NET.rb){if(nb>=4)break;NET.rb.delete(k);const sp=k.split(':'),q=sp[1].split(',');if(sp[0]===dim){build(+q[0],+q[1]);nb++}else NET.stale[sp[0]].add(sp[1])}
+ let nb=0;for(const k of NET.rb){if(nb>=4)break;NET.rb.delete(k);const sp=k.split(':'),q=sp[1].split(',');if(sp[0]===dim){rbl(+q[0],+q[1]);nb++}else NET.stale[sp[0]].add(sp[1])}
  if(now<NET.sendAt)return;NET.sendAt=now+(count>4?200:120);
  // blocks changed on this device since the last send
  let made=0;
  scan:for(const k of NET.nd){
-  const sp=k.split(':'),cc=sp[1].split(','),cx=+cc[0],cz=+cc[1],A=worlds[sp[0]],S=NET.shadow[sp[0]],di=DIMS.indexOf(sp[0]);
-  for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++){const i=I(x,y,z);
-   if(A[i]!==S[i]){if(made>=80)break scan;S[i]=A[i];NET.ev.push({t:now,d:[++NET.q,'b',di,i,A[i]]});made++}}
+  const sp=k.split(':'),cc=sp[1].split(','),cx=+cc[0],cz=+cc[1],A=worlds[sp[0]],S=NET.shadow.get(k)||snapChunk(sp[0],sp[1]),di=DIMS.indexOf(sp[0]);
+  for(let x=cx*CS;x<Math.min(W,(cx+1)*CS);x++)for(let z=cz*CS;z<Math.min(D,(cz+1)*CS);z++)for(let y=0;y<H;y++){const i=I(x,y,z),si=((x-cx*CS)*CS+(z-cz*CS))*H+y;
+   if(A[i]!==S[si]){if(made>=80)break scan;S[si]=A[i];NET.ev.push({t:now,d:[++NET.q,'b',di,i,A[i]]});made++}}
   NET.nd.delete(k);
  }
  NET.ev=NET.ev.filter(e=>now-e.t<3000).slice(NET.bulk?-60:-120);
@@ -1549,7 +1580,7 @@ function netUpdate(){
   if(NET.bulk&&NET.bulk.n>0){const b=NET.bulk,out=[];for(let j=0;j<80&&b.pos<b.L.length;j++,b.pos+=2){const di=b.L[b.pos],i=b.L[b.pos+1];out.push(di,i,worlds[DIMS[di]][i])}
    NET.bring.push([b.seq++,out]);NET.bring=NET.bring.slice(-2);if(b.pos>=b.L.length){b.pos=0;b.seq=0}}
  }
- const st={v:1,h:NET.host?1:0,n:NET.name,p:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)],d:DIMS.indexOf(dim),ev:NET.ev.map(e=>e.d)};
+ const st={v:2,h:NET.host?1:0,n:NET.name,p:[+P.x.toFixed(2),+P.y.toFixed(2),+P.z.toFixed(2),+P.yaw.toFixed(2)],d:DIMS.indexOf(dim),ev:NET.ev.map(e=>e.d)};
  if(NET.host){st.w=+worldT.toFixed(2);st.c=creative?1:0;if(NET.bulk){st.bn=NET.bulk.n;st.bk=NET.bring}
   if(dim==='over'&&now>NET.enAt){NET.enAt=now+330;for(const c of cows)if(!c.eid)c.eid=++NET.eidN;for(const m of mobs)if(!m.eid)m.eid=++NET.eidN;
    NET.enL=cows.map(c=>[c.k==='pig'?1:c.k==='chick'?2:0,c.eid,+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),+(c.a%6.2832).toFixed(1),c.baby?1:0]).concat(mobs.map(m=>[m.k?4:3,m.eid,+m.x.toFixed(1),+m.y.toFixed(1),+m.z.toFixed(1),+(m.a%6.2832).toFixed(1)]))}
@@ -1625,6 +1656,7 @@ addEventListener('keyup',e=>{if(e.code==='KeyW')sprint=false});
 addEventListener('blur',()=>{sprint=false});
 let last=performance.now();
 function tick(now){
+ stream();
  const dt=menuOpen?0:Math.min((now-last)/1000,.05);last=now;
  if(keys.ArrowLeft)look(-400*dt,0);if(keys.ArrowRight)look(400*dt,0);
  if(keys.ArrowUp)look(0,-300*dt);if(keys.ArrowDown)look(0,300*dt);
@@ -1652,6 +1684,7 @@ function tick(now){
  renderer.render(scene,cam);requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+fillCreative();
 </script>
 </body>
 </html>
