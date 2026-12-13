@@ -773,5 +773,12 @@ rep("else animalSound(spawnAnimal(['cow','pig','chick'][c.id-1040],ex+.5,ey,ez+.
 rep("spawnAnimal(k,x,y,z)}","spawnAnimal(k,x,y,z,undefined,true)}")
 rep("an:cows.map(c=>[c.k||'cow',+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1)])","an:cows.map(c=>[c.k||'cow',+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1),c.baby?1:0])")
 rep("spawnAnimal(a[0],+a[1]||0,+a[2]||0,+a[3]||0)","spawnAnimal(a[0],+a[1]||0,+a[2]||0,+a[3]||0,undefined,!!a[4])")
+# ================= original names in place of Minecraft-coined ones (player-visible text only) =================
+for a,b in [("'End Stone'","'Void Stone'"),("'End Bricks'","'Void Bricks'"),("'Netherrack'","'Cinderrock'"),
+            ("'Nether Portal'","'Underrealm Portal'"),("'Nether Bricks'","'Cinder Bricks'"),
+            ("'Crimson Planks'","'Scarlet Planks'"),("'Crimson Stem'","'Scarlet Stalk'"),
+            ("'Warped Planks'","'Twisted Planks'"),("'Warped Stem'","'Twisted Stalk'"),("'Sea Lantern'","'Tide Lantern'"),
+            ("'The Nether — mind the lava!","'The Underrealm — mind the lava!"),("'The portal to the End opens!'","'The portal to the Void opens!'")]:
+    rep(a,b)
 open('blocks/index.html','w').write(s)
 print('ok',len(s))
