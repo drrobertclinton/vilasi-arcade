@@ -722,18 +722,28 @@ function mkChick2(){
  const legs=[];for(const lx of[.1,-.1]){const pv=new THREE.Group();pv.position.set(lx,.3,0);g.add(pv);PART(pv,.06,.3,.06,ckm.k,0,-.15,0);PART(pv,.14,.03,.18,ckm.k,0,-.285,.05);legs.push(pv)}
  g.userData={head,tail,wings:[w1,w2]};return{g,legs};
 }
-// night monster 1: a hunched, mossy green creature in a torn brown tunic, with glowing yellow eyes and one long reaching arm
-const gmat={s:lam(0x6aa84f),d:lam(0x3f7034),t:lam(0x5a4632),r:lam(0xcbb27a),m:lam(0x26331f),e:new THREE.MeshBasicMaterial({color:0xffe24a})};
-function mkGhoul(){
- const g=new THREE.Group(),body=new THREE.Group();body.position.set(0,.72,0);body.rotation.x=.22;g.add(body);
- PART(body,.66,.86,.4,gmat.t,0,.43,0);PART(body,.7,.08,.44,gmat.r,0,.2,0);PART(body,.3,.2,.42,gmat.s,-.14,.1,0);PART(body,.2,.14,.42,gmat.d,.2,.62,0);
- PART(body,.3,.1,.3,gmat.d,-.3,.9,0);PART(body,.26,.1,.26,gmat.d,.32,.9,-.02);
- const head=new THREE.Group();head.position.set(0,.98,.08);body.add(head);
- PART(head,.6,.56,.56,gmat.s,0,.26,0);PART(head,.64,.14,.6,gmat.d,0,.56,0);PART(head,.1,.22,.1,gmat.r,-.2,.72,-.05).rotation.z=.35;PART(head,.1,.22,.1,gmat.r,.2,.72,-.05).rotation.z=-.35;PART(head,.5,.1,.12,gmat.d,0,.3,-.32);PART(head,.14,.1,.03,gmat.e,-.14,.3,.285);PART(head,.14,.1,.03,gmat.e,.14,.3,.285);
- PART(head,.34,.1,.03,gmat.m,0,.1,.285);PART(head,.06,.07,.035,gmat.r,-.1,.13,.285);PART(head,.06,.07,.035,gmat.r,.04,.13,.285);PART(head,.06,.07,.035,gmat.r,.13,.08,.285);
- const arms=[];for(const [sx,len,rx] of [[-1,.95,-1.15],[1,.8,-.55]]){const pv=new THREE.Group();pv.position.set(sx*.44,.78,0);pv.rotation.x=rx;body.add(pv);PART(pv,.2,len,.2,gmat.s,0,-len/2,0);PART(pv,.24,.16,.24,gmat.d,0,-len+.04,0);arms.push({pv,rx})}
- const legs=[];for(const sx of[-1,1]){const pv=new THREE.Group();pv.position.set(sx*.18,.72,0);g.add(pv);PART(pv,.26,.72,.26,gmat.d,0,-.36,0);legs.push(pv)}
- g.userData={head,arms};return{g,legs};
+// night monster 1: a zombie (our own design) - a shambling, rotting grey-green walker in a torn rust-red shirt and ragged trousers, both arms held out in front, sunken eyes with an ember glow
+const zm={s:lam(0x6f9a52),d:lam(0x4b6e37),t:lam(0x7e4330),u:lam(0x63291c),p:lam(0x3d3a35),f:lam(0x24221f),b:lam(0xd9d2b4),h:lam(0x2a2a22),k:lam(0x14170f),e:new THREE.MeshBasicMaterial({color:0xff8a3a})};
+function mkZombie(){
+ const g=new THREE.Group(),body=new THREE.Group();body.position.set(0,.74,0);body.rotation.x=.1;g.add(body);
+ // torn shirt, a gap at the belly showing ribs, ragged strips hanging from the hem, one bare shoulder
+ PART(body,.62,.78,.34,zm.t,0,.39,0);PART(body,.64,.14,.36,zm.u,0,.05,0);PART(body,.26,.22,.02,zm.s,.1,.3,.171);
+ for(const y of[.25,.31,.37])PART(body,.2,.03,.02,zm.b,.1,y,.178);
+ for(const [x,h] of[[-.24,.16],[-.1,.1],[.06,.2],[.22,.12]])PART(body,.1,h,.02,zm.u,x,-h/2,.16);
+ PART(body,.16,.16,.35,zm.s,.24,.72,0);PART(body,.12,.1,.02,zm.d,-.18,.56,.171);
+ const head=new THREE.Group();head.position.set(0,.78,.02);body.add(head);
+ PART(head,.56,.56,.56,zm.s,0,.28,0);PART(head,.58,.1,.58,zm.h,0,.55,0);PART(head,.12,.12,.58,zm.h,-.24,.46,0);PART(head,.2,.06,.4,zm.h,.18,.48,-.08);
+ PART(head,.14,.16,.02,zm.d,.2,.08,.282);PART(head,.02,.2,.2,zm.d,-.282,.22,.1);
+ PART(head,.15,.12,.03,zm.k,-.13,.32,.28);PART(head,.15,.12,.03,zm.k,.13,.32,.28);PART(head,.05,.05,.035,zm.e,-.12,.31,.29);PART(head,.05,.05,.035,zm.e,.12,.31,.29);
+ PART(head,.08,.06,.04,zm.d,0,.22,.29);PART(head,.26,.12,.03,zm.k,0,.08,.28);PART(head,.05,.05,.035,zm.b,-.07,.12,.285);PART(head,.05,.05,.035,zm.b,.06,.12,.285);
+ // both arms held straight out in front: torn sleeve, bare rotting forearm, dark hand
+ const arms=[];for(const sx of[-1,1]){const pv=new THREE.Group();pv.position.set(sx*.41,.68,0);pv.rotation.x=-1.45;body.add(pv);
+  PART(pv,.21,.3,.21,sx<0?zm.t:zm.s,0,-.15,0);PART(pv,.19,.42,.19,zm.s,0,-.5,0);PART(pv,.2,.1,.2,zm.d,0,-.38,0);PART(pv,.21,.14,.21,zm.d,0,-.76,0);arms.push({pv,rx:-1.45})}
+ // ragged trousers, one leg torn off at the knee, worn shoes
+ const legs=[];for(const sx of[-1,1]){const pv=new THREE.Group();pv.position.set(sx*.16,.74,0);g.add(pv);
+  if(sx<0){PART(pv,.27,.42,.27,zm.p,0,-.21,0);PART(pv,.24,.3,.24,zm.s,0,-.55,0)}else PART(pv,.27,.7,.27,zm.p,0,-.35,0);
+  PART(pv,.28,.08,.32,zm.f,0,-.7,.03);legs.push(pv)}
+ g.userData={head,arms,body};return{g,legs};
 }
 // night monster 2: a low, quick crawler with a plated back and glowing eyes
 const cwm={b:lam(0x2f3b52),s:lam(0x4a5f86),e:new THREE.MeshBasicMaterial({color:0x7dffb0}),k:lam(0x161b28)};
@@ -744,12 +754,12 @@ function mkCrawler(){
  const legs=[];for(const [lx,lz] of [[.46,.32],[-.46,-.32],[-.46,.32],[.46,-.32]]){const pv=new THREE.Group();pv.position.set(lx,.42,lz);g.add(pv);PART(pv,.12,.44,.12,cwm.k,lx>0?.08:-.08,-.2,0).rotation.z=lx>0?-.5:.5;legs.push(pv)}
  g.userData={head};return{g,legs};
 }
-function mkMonster(k){return k?mkCrawler():mkGhoul()}
+function mkMonster(k){return k?mkCrawler():mkZombie()}
 function animAnimal(c,moving){const ud=c.g.userData,t=performance.now()/1000+c.x*.7;
  if(ud.head)ud.head.rotation.x=moving?0:(c.k==='chick'?Math.max(0,Math.sin(t*2.2))*.7:Math.sin(t*1.1)*.1+(Math.sin(t*.35)>.6?.45:0));
  if(ud.tail)ud.tail.rotation.y=Math.sin(t*5)*.35;
  if(ud.wings){const f=moving?Math.sin(t*14)*.25:0;ud.wings[0].rotation.z=-f;ud.wings[1].rotation.z=f}}
-function animMob(m){const ud=m.g.userData,t=performance.now()/1000+m.x;if(ud.arms)ud.arms.forEach((a,i)=>{a.pv.rotation.x=a.rx+Math.sin(t*2.2+i*1.7)*.18});if(ud.head)ud.head.rotation.z=Math.sin(t*1.3)*.08}
+function animMob(m){const ud=m.g.userData,t=performance.now()/1000+m.x;if(ud.arms)ud.arms.forEach((a,i)=>{a.pv.rotation.x=a.rx+Math.sin(t*2.2+i*1.7)*.18});if(ud.head)ud.head.rotation.z=Math.sin(t*1.3)*.08;if(ud.body)ud.body.rotation.z=Math.sin(t*2.6)*.06}
 """
 rep("const AKIND={cow:{mk:mkCow,",CREATJS+"const AKIND={cow:{mk:mkCow2,")
 rep("pig:{mk:mkPig,","pig:{mk:mkPig2,")
