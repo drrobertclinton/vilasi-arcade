@@ -901,7 +901,7 @@ function pearlLand(q){
  if(hits(bx+.5,y,bz+.5)||!inb(bx,Math.max(0,y),bz)){msg('The pearl was lost');return}
  pearlBurst(P.x,P.y+1,P.z);
  P.x=bx+.5;P.y=y;P.z=bz+.5;P.vx=0;P.vy=0;P.vz=0;fallTop=P.y;wasAir=false;
- pearlBurst(P.x,P.y+1,P.z);pearlSound(true);if(!creative)hurt(2);
+ pearlBurst(P.x,P.y+1,P.z);pearlSound(true);
 }
 function updatePearls(dt){
  pearlCd=Math.max(0,pearlCd-dt);
