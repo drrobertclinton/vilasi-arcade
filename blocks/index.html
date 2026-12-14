@@ -126,7 +126,7 @@ canvas{touch-action:none}
 <body>
 <canvas id="c"></canvas>
 <div id="cross"></div>
-<div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Double-tap W to sprint · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting · Q: drop the item in your hand</div>
+<div id="help"><b>Vilasi Blocks · click to play</b><br>WASD move · Double-tap W to sprint · Space jump<br>Hold left click: mine / attack · Right click: place, eat, use, throw a Void Pearl<br>1–9 / scroll: select item · Drag or arrows to look<br>Step into the glowing portal to switch dimensions<br>F: shoot arrow<br>E: inventory & crafting · Q: drop the item in your hand</div>
 <div id="name"></div>
 <div id="boss"><div class="t">Void Wyrm</div><div class="b"><div class="f" id="bossF"></div></div></div>
 <div id="hearts"></div><div id="msg"></div><div id="inv"><div id="invp"><div style="margin-bottom:8px;font-size:13px">Every block and item · tap one to put it in your selected hotbar slot · E closes</div><div id="invgrid"></div></div></div>
@@ -1113,7 +1113,7 @@ const lightLvl=()=>Math.min(1,Math.max(.2,.5+.9*Math.sin(6.2832*worldT)));
 function act(b){
  if(b===0){attack();return}
  if(b!==2)return;
- if(eyeUse())return;if(!target){tryEat();return}
+ if(eyeUse())return;if(pearlUse())return;if(!target){tryEat();return}
  const{x,y,z,nx,ny,nz}=target,id=get(x,y,z);
  if(id===86){openUI('bench');return}
  if(id===357){const k=x+','+y+','+z;FUR[k]=FUR[k]||{inp:null,fuel:null,out:null,burn:0,prog:0};openUI('furn',FUR[k]);return}
@@ -1222,7 +1222,7 @@ function survUpdate(dt){
    mine.cd=(mine.cd||0)-dt;if(!(creative&&mine.cd>0))mine.p+=dt/breakTime(id,it);
    if(mine.p>=1){doBreak(target.x,target.y,target.z);mine.p=0;mine.key='';if(creative)mine.cd=.2}}
  }else{mine.p=0;mine.key=''}
- updateEyes(dt);crackM.visible=mine.p>0&&!!target;
+ updateEyes(dt);updatePearls(dt);crackM.visible=mine.p>0&&!!target;
  if(crackM.visible&&target){crackM.position.set(target.x+.5,target.y+.5,target.z+.5);crackM.material.map=crackTex[Math.max(0,Math.min(4,(mine.p*5)|0))]}
  for(let i=bags.length-1;i>=0;i--){const b=bags[i];b.m.visible=dim===b.dim;b.t-=dt;b.m.rotation.y+=dt;
   if(b.t<=0){scene.remove(b.m);bags.splice(i,1);continue}
@@ -1284,6 +1284,46 @@ function updateEyes(dt){
  for(let i=eyeFly.length-1;i>=0;i--){const e=eyeFly[i];e.t+=dt;e.m.position.x+=e.vx*dt;e.m.position.z+=e.vz*dt;
   e.m.position.y=e.near?e.y0-e.t*4:e.y0+Math.sin(Math.min(1,e.t/1.6)*Math.PI)*4;
   if(e.t>=1.6){scene.remove(e.m);eyeFly.splice(i,1);if(e.keep)addItem(1033,1);else msg('The eye shattered')}}
+}
+const pearlGeo=new THREE.SphereGeometry(.16,8,6),pearlMat=new THREE.MeshBasicMaterial({color:0x2fd3c4}),sparkMat=new THREE.MeshBasicMaterial({color:0xb48cff,transparent:true}),pearls=[],sparks=[];let pearlCd=0;
+function pearlSound(up){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.setValueAtTime(up?260:620,t);o.frequency.exponentialRampToValueAtTime(up?820:300,t+.25);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09,t+.03);g.gain.linearRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32)}catch(_){}}
+function pearlBurst(x,y,z){for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.09),sparkMat.clone());m.position.set(x,y,z);scene.add(m);sparks.push({m,vx:(Math.random()-.5)*4,vy:Math.random()*3,vz:(Math.random()-.5)*4,t:.6})}}
+function pearlUse(){
+ const c=cur();if(!c||c.id!==1032)return false;
+ if(pearlCd>0)return true;pearlCd=1;
+ const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),m=new THREE.Mesh(pearlGeo,pearlMat);
+ m.position.copy(cam.position).addScaledVector(d,.5);scene.add(m);
+ pearls.push({m,v:d.multiplyScalar(22),life:8,dim,prev:m.position.clone()});pearlSound(false);
+ if(!creative){c.n--;if(!c.n)SI[hsel-1]=null;renderHB()}
+ return true;
+}
+function pearlLand(q){
+ const bx=Math.floor(q.x),bz=Math.floor(q.z);let y=Math.floor(q.y);
+ for(let k=0;k<4&&hits(bx+.5,y,bz+.5);k++)y++;
+ if(hits(bx+.5,y,bz+.5)||!inb(bx,Math.max(0,y),bz)){msg('The pearl was lost');return}
+ pearlBurst(P.x,P.y+1,P.z);
+ P.x=bx+.5;P.y=y;P.z=bz+.5;P.vx=0;P.vy=0;P.vz=0;fallTop=P.y;wasAir=false;
+ pearlBurst(P.x,P.y+1,P.z);pearlSound(true);if(!creative)hurt(2);
+}
+function updatePearls(dt){
+ pearlCd=Math.max(0,pearlCd-dt);
+ for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t-=dt;s.vy-=6*dt;s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;s.m.material.opacity=Math.max(0,s.t/.6);
+  if(s.t<=0){scene.remove(s.m);s.m.material.dispose();sparks.splice(i,1)}}
+ for(let i=pearls.length-1;i>=0;i--){const p=pearls[i],q=p.m.position;
+  if(p.dim!==dim){scene.remove(p.m);pearls.splice(i,1);continue}
+  p.life-=dt;let land=null;
+  // small steps so a fast pearl cannot pass through a thin wall
+  const n=Math.max(1,Math.ceil(p.v.length()*dt/.25));
+  for(let k=0;k<n&&!land;k++){p.v.y-=18*dt/n;p.prev.copy(q);q.addScaledVector(p.v,dt/n);
+   const x=Math.floor(q.x),y=Math.floor(q.y),z=Math.floor(q.z);
+   if(y<0||!inb(x,Math.min(y,H-1),z)){p.life=0;break}
+   if(solid(x,y,z)){land=p.prev.clone();break}
+   for(const o of mobs.concat(cows))if(Math.hypot(q.x-o.x,q.y-(o.y+1),q.z-o.z)<.8){land=q.clone();break}
+   if(!land&&NET&&NET.on)for(const [,av] of NET.av)if(DIMS[av.d]===dim&&Math.hypot(q.x-av.x,q.y-(av.y+1),q.z-av.z)<.8){land=q.clone();break}
+  }
+  if(land){scene.remove(p.m);pearls.splice(i,1);pearlLand(land);continue}
+  if(p.life<=0){scene.remove(p.m);pearls.splice(i,1)}
+ }
 }
 function eyeUse(){
  const c=cur();if(!c||c.id!==1033)return false;
@@ -1540,6 +1580,7 @@ function netUpdate(){
  }
  for(const [id,a] of NET.av){
   if(!tr.others.has(id)){scene.remove(a.g);NET.av.delete(id);continue}
+  if(Math.hypot(a.tx-a.x,a.ty-a.y,a.tz-a.z)>6){a.x=a.tx;a.y=a.ty;a.z=a.tz}
   const k=Math.min(1,dt*10),ox=a.x,oz=a.z;a.x+=(a.tx-a.x)*k;a.y+=(a.ty-a.y)*k;a.z+=(a.tz-a.z)*k;
   let dy=a.tyaw-a.yaw;dy=((dy+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;a.yaw+=dy*k;
   const mv=Math.hypot(a.x-ox,a.z-oz)/Math.max(dt,.001);if(mv>.4)a.ph+=dt*9;const sw=mv>.4?Math.sin(a.ph)*.7:0;

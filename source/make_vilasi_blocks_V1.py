@@ -879,6 +879,54 @@ rep("if(sp[0]===dim){build(+q[0],+q[1]);nb++}","if(sp[0]===dim){rbl(+q[0],+q[1])
 rep("p.v!==1","p.v!==2",2)
 rep("const st={v:1,","const st={v:2,")
 
+# ---------- Void Pearl: right click (or tap) throws it; you teleport to where it lands
+rep(" if(eyeUse())return;if(!target){tryEat();return}"," if(eyeUse())return;if(pearlUse())return;if(!target){tryEat();return}")
+rep("Right click: place, eat, use","Right click: place, eat, use, throw a Void Pearl")
+rep(" updateEyes(dt);"," updateEyes(dt);updatePearls(dt);")
+rep("function eyeUse(){","""const pearlGeo=new THREE.SphereGeometry(.16,8,6),pearlMat=new THREE.MeshBasicMaterial({color:0x2fd3c4}),sparkMat=new THREE.MeshBasicMaterial({color:0xb48cff,transparent:true}),pearls=[],sparks=[];let pearlCd=0;
+function pearlSound(up){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type='triangle';o.frequency.setValueAtTime(up?260:620,t);o.frequency.exponentialRampToValueAtTime(up?820:300,t+.25);g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(.09,t+.03);g.gain.linearRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.32)}catch(_){}}
+function pearlBurst(x,y,z){for(let i=0;i<14;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.09),sparkMat.clone());m.position.set(x,y,z);scene.add(m);sparks.push({m,vx:(Math.random()-.5)*4,vy:Math.random()*3,vz:(Math.random()-.5)*4,t:.6})}}
+function pearlUse(){
+ const c=cur();if(!c||c.id!==1032)return false;
+ if(pearlCd>0)return true;pearlCd=1;
+ const d=new THREE.Vector3(0,0,-1).applyEuler(cam.rotation),m=new THREE.Mesh(pearlGeo,pearlMat);
+ m.position.copy(cam.position).addScaledVector(d,.5);scene.add(m);
+ pearls.push({m,v:d.multiplyScalar(22),life:8,dim,prev:m.position.clone()});pearlSound(false);
+ if(!creative){c.n--;if(!c.n)SI[hsel-1]=null;renderHB()}
+ return true;
+}
+function pearlLand(q){
+ const bx=Math.floor(q.x),bz=Math.floor(q.z);let y=Math.floor(q.y);
+ for(let k=0;k<4&&hits(bx+.5,y,bz+.5);k++)y++;
+ if(hits(bx+.5,y,bz+.5)||!inb(bx,Math.max(0,y),bz)){msg('The pearl was lost');return}
+ pearlBurst(P.x,P.y+1,P.z);
+ P.x=bx+.5;P.y=y;P.z=bz+.5;P.vx=0;P.vy=0;P.vz=0;fallTop=P.y;wasAir=false;
+ pearlBurst(P.x,P.y+1,P.z);pearlSound(true);if(!creative)hurt(2);
+}
+function updatePearls(dt){
+ pearlCd=Math.max(0,pearlCd-dt);
+ for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t-=dt;s.vy-=6*dt;s.m.position.x+=s.vx*dt;s.m.position.y+=s.vy*dt;s.m.position.z+=s.vz*dt;s.m.material.opacity=Math.max(0,s.t/.6);
+  if(s.t<=0){scene.remove(s.m);s.m.material.dispose();sparks.splice(i,1)}}
+ for(let i=pearls.length-1;i>=0;i--){const p=pearls[i],q=p.m.position;
+  if(p.dim!==dim){scene.remove(p.m);pearls.splice(i,1);continue}
+  p.life-=dt;let land=null;
+  // small steps so a fast pearl cannot pass through a thin wall
+  const n=Math.max(1,Math.ceil(p.v.length()*dt/.25));
+  for(let k=0;k<n&&!land;k++){p.v.y-=18*dt/n;p.prev.copy(q);q.addScaledVector(p.v,dt/n);
+   const x=Math.floor(q.x),y=Math.floor(q.y),z=Math.floor(q.z);
+   if(y<0||!inb(x,Math.min(y,H-1),z)){p.life=0;break}
+   if(solid(x,y,z)){land=p.prev.clone();break}
+   for(const o of mobs.concat(cows))if(Math.hypot(q.x-o.x,q.y-(o.y+1),q.z-o.z)<.8){land=q.clone();break}
+   if(!land&&NET&&NET.on)for(const [,av] of NET.av)if(DIMS[av.d]===dim&&Math.hypot(q.x-av.x,q.y-(av.y+1),q.z-av.z)<.8){land=q.clone();break}
+  }
+  if(land){scene.remove(p.m);pearls.splice(i,1);pearlLand(land);continue}
+  if(p.life<=0){scene.remove(p.m);pearls.splice(i,1)}
+ }
+}
+function eyeUse(){""")
+# other players see a pearl jump at once instead of gliding across the map
+rep("const k=Math.min(1,dt*10),ox=a.x,oz=a.z;","if(Math.hypot(a.tx-a.x,a.ty-a.y,a.tz-a.z)>6){a.x=a.tx;a.y=a.ty;a.z=a.tz}\n  const k=Math.min(1,dt*10),ox=a.x,oz=a.z;")
+
 # creative list is filled once every name exists
 rep("</script>\n</body>","fillCreative();\n</script>\n</body>")
 open('blocks/index.html','w').write(s)
