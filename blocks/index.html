@@ -597,6 +597,8 @@ function goDim(d){const from=dim;
  else if(d==='nether'){P.x=EPX+2;P.z=D/2+3.5;P.y=15.2;msg('The Underrealm — mind the lava! Place blocks on it to bridge.')}
  else if(from==='nether'){P.x=NPX+2;P.z=OPZ+3.5;P.y=heights[NPX][OPZ]+1.2}
  else{P.x=OPX+2;P.z=OPZ+3.5;P.y=heights[OPX][OPZ]+1.2}
+ P.kx=P.kz=0;P.ground=false;fallTop=P.y;wasAir=false;safe=[P.x,P.y,P.z,dim];inv=Math.max(inv,2);
+ if(d==='nether'){cdT=Math.max(cdT,6);for(const m of cinders)m.sh=Math.max(m.sh,6)}
 }
 function respawn(){
  if(dim==='end'||dim==='nether'){P.x=EPX+2;P.z=D/2+3.5;P.y=16}else{P.x=W/2+.5;P.z=D/2+.5;P.y=H}

@@ -927,6 +927,14 @@ function eyeUse(){""")
 # other players see a pearl jump at once instead of gliding across the map
 rep("const k=Math.min(1,dt*10),ox=a.x,oz=a.z;","if(Math.hypot(a.tx-a.x,a.ty-a.y,a.tz-a.z)>6){a.x=a.tx;a.y=a.ty;a.z=a.tz}\n  const k=Math.min(1,dt*10),ox=a.x,oz=a.z;")
 
+# ================= portals never hurt: arriving in another world is not a fall =================
+# The fall counter still held the height of the portal you left (about y 72 in the overworld), so landing at y 15
+# in the Underrealm or the Void counted as a 57-block fall and killed you. Every trip now starts a fresh fall,
+# remembers the arrival spot as the safe spot, and gives two seconds of protection. Cinders also hold fire for
+# six seconds after you step into the Underrealm, so you can look around before the first fireball.
+rep(" else{P.x=OPX+2;P.z=OPZ+3.5;P.y=heights[OPX][OPZ]+1.2}\n}",
+    " else{P.x=OPX+2;P.z=OPZ+3.5;P.y=heights[OPX][OPZ]+1.2}\n P.kx=P.kz=0;P.ground=false;fallTop=P.y;wasAir=false;safe=[P.x,P.y,P.z,dim];inv=Math.max(inv,2);\n if(d==='nether'){cdT=Math.max(cdT,6);for(const m of cinders)m.sh=Math.max(m.sh,6)}\n}")
+
 # creative list is filled once every name exists
 rep("</script>\n</body>","fillCreative();\n</script>\n</body>")
 open('blocks/index.html','w').write(s)
