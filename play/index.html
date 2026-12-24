@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Vilasi Arcade</title>
+<meta name="theme-color" content="#1b2150">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Bungee';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/bungee.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/chakra-petch-600.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/chakra-petch-700.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b2150;color:#fff;font:600 16px/1.35 'Chakra Petch',Verdana,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bar{z-index:5;position:fixed;left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:8px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+.ib{appearance:none;border:0;border-radius:10px;height:36px;padding:0 12px;background:rgba(8,12,40,.62);color:#fff;font:700 14px 'Chakra Petch',Verdana,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.ib:focus-visible,.btn:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+#sc{margin-left:auto;background:rgba(8,12,40,.62);border-radius:10px;height:36px;padding:0 12px;display:flex;align-items:center;gap:10px;font-size:14px;pointer-events:none;white-space:nowrap}
+#sc b{font:400 18px/1 'Bungee',Impact,sans-serif;color:#ffd84a}
+.panel{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;padding:56px 16px 16px;background:rgba(10,14,48,.7);overflow:auto;touch-action:pan-y}
+.panel[hidden]{display:none}
+.card{width:min(430px,100%);background:#182058;border:3px solid #2c3a94;border-radius:20px;padding:20px;text-align:center;box-shadow:0 14px 0 rgba(0,0,0,.28)}
+h1{font:400 clamp(26px,7.6vw,40px)/1.05 'Bungee',Impact,sans-serif;margin:0 0 6px;color:#ffd84a}
+.tag{margin:0 0 14px;color:#b9c4ff;font-size:15px}
+.how{margin:0 0 16px;font-size:14px;color:#b9c4ff;text-align:left;padding-left:18px}
+.how li{margin:3px 0}
+.btn{appearance:none;border:0;width:100%;height:54px;border-radius:14px;background:#22b96b;color:#fff;font:400 20px 'Bungee',Impact,sans-serif;cursor:pointer;box-shadow:0 5px 0 #14804a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #14804a}
+.btn.alt{background:#2c3a94;box-shadow:0 5px 0 #1b2566;font-size:16px;height:46px;margin-top:12px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.stats{display:flex;gap:10px;margin:8px 0 16px}
+.stats div{flex:1;background:#0e1440;border-radius:12px;padding:10px 4px;font-size:13px;color:#b9c4ff}
+.stats b{display:block;font:400 26px/1.1 'Bungee',Impact,sans-serif;color:#fff}
+.best{margin:12px 0 0;font-size:14px;color:#ffd84a;min-height:1em}
+@media (max-height:430px){.card{padding:12px 16px}.how{margin-bottom:8px;font-size:13px}.btn{height:44px;font-size:17px}h1{font-size:26px}.tag{margin-bottom:8px}}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar"><a class="ib" href="../" aria-label="Back to all games">&larr; Games</a><button class="ib" id="mute" type="button">Sound: on</button><div id="sc" hidden><span id="sl">Score</span><b id="sv">0</b><span id="bl"></span></div></div>
+<div class="panel" id="title" hidden><div class="card"><h1 id="tt"></h1><p class="tag" id="tg"></p><ul class="how" id="th"></ul><button class="btn" id="play" type="button">Play</button><p class="best" id="tb"></p></div></div>
+<div class="panel" id="over" hidden><div class="card"><h1 id="ot"></h1><p class="tag" id="om"></p><div class="stats"><div><b id="os">0</b><span id="osl">Score</span></div><div><b id="ob">0</b>Best</div></div><button class="btn" id="again" type="button">Play again</button><a class="btn alt" href="../">All games</a></div></div>
+<div class="panel" id="nf" hidden><div class="card"><h1>Game not found</h1><p class="tag">That game isn't here.</p><a class="btn alt" href="../">All games</a></div></div>
+<script src="kit.js?v=1"></script>
+<script>
+(function(){var m=/[?&]g=([a-z0-9-]{1,40})(&|$)/.exec(location.search),id=m&&m[1];
+  function nf(){document.getElementById('nf').hidden=false;}
+  if(!id||id==='kit')return nf();var s=document.createElement('script');s.src=id+'.js?v=1';s.onerror=nf;document.body.appendChild(s);})();
+</script>
+</body></html>
