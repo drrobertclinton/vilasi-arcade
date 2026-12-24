@@ -260,11 +260,12 @@ function home(filter){
   var dashOn=!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0;
   if(blocksOn)h+='<a class="tile" href="blocks/" style="text-decoration:none"><span class="thumb">'+thumbImg('vilasi-blocks-world',true)+'</span><span class="t"><strong>Vilasi Blocks</strong><span>Explore a block world. Mine, craft, build and survive.</span></span></a>';
   if(dashOn){h+=dashTile;dashOn=false;}
+  if(!filter||'serpent.io steer your serpent, eat the glowing pellets and outgrow everyone. snake'.indexOf(filter)>=0)h+='<a class="tile" href="serpent/" style="text-decoration:none"><span class="thumb">'+thumbImg('serpent-io')+'</span><span class="t"><strong>Serpent.io</strong><span>Steer your serpent, eat the glowing pellets and outgrow everyone.</span></span></a>';
   list.forEach(function(g,gi){var p=prog(g.id),max=3,st=starsOf(g.id);
     h+='<button class="tile" type="button" data-game="'+g.id+'"><span class="thumb" style="'+thumbStyle(g)+'">'+thumbImg(g.id)+'</span><span class="t"><strong>'+esc(g.name)+'</strong><span>'+esc(g.tagline)+'</span>'+
       (g.custom?'':'<span class="meter"><i style="width:'+(st/max*100)+'%"></i></span><span class="lvl"><span>'+st+' / '+max+' stars</span></span>')+'</span></button>';});
   if(dashOn)h+=dashTile;
-  h+='</div>';if(!list.length&&!blocksOn&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0))h+='<p class="sub">No game matches that search.</p>';
+  h+='</div>';if(!list.length&&!blocksOn&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0)&&!(!filter||'serpent.io steer your serpent, eat the glowing pellets and outgrow everyone. snake'.indexOf(filter)>=0))h+='<p class="sub">No game matches that search.</p>';
   view.innerHTML=h;
 }
 function gamePage(id){
