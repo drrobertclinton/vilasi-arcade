@@ -219,7 +219,7 @@ h2{font:700 19px/1.2 var(--body);margin:26px 0 12px}
       <button type="button" data-go="ideas-box"><span class="dot" style="background:#22b96b"></span>Ideas box</button>
       <hr>
       <button type="button" id="sound"><span class="dot" style="background:#a56bff"></span><span id="soundTxt">Sound: on</span></button>
-      <small id="railNote">Eleven games. Play on your own against computer players, or start a party and play with friends.</small>
+      <small id="railNote">Fourteen games. Play on your own against computer players, or start a party and play with friends.</small>
     </aside>
     <main class="view" id="view"></main>
   </div>
@@ -260,12 +260,16 @@ function home(filter){
   var dashOn=!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0;
   if(blocksOn)h+='<a class="tile" href="blocks/" style="text-decoration:none"><span class="thumb">'+thumbImg('vilasi-blocks-world',true)+'</span><span class="t"><strong>Vilasi Blocks</strong><span>Explore a block world. Mine, craft, build and survive.</span></span></a>';
   if(dashOn){h+=dashTile;dashOn=false;}
-  if(!filter||'serpent.io steer your serpent, eat the glowing pellets and outgrow everyone. snake'.indexOf(filter)>=0)h+='<a class="tile" href="serpent/" style="text-decoration:none"><span class="thumb">'+thumbImg('serpent-io')+'</span><span class="t"><strong>Serpent.io</strong><span>Steer your serpent, eat the glowing pellets and outgrow everyone.</span></span></a>';
+  var extraShown=0;[['serpent/','serpent-io','Serpent.io','Steer your serpent, eat the glowing pellets and outgrow everyone.','snake'],
+    ['backflip-bobby/','backflip-bobby','Backflip Bobby','Jump off the roof, tuck, spin and land on your feet.','flip'],
+    ['2048/','2048','2048','Slide the tiles and join matching numbers to build 2048.','puzzle numbers']].forEach(function(x){
+    if(filter&&(x[2]+' '+x[3]+' '+x[4]).toLowerCase().indexOf(filter)<0)return;extraShown++;
+    h+='<a class="tile" href="'+x[0]+'" style="text-decoration:none"><span class="thumb">'+thumbImg(x[1])+'</span><span class="t"><strong>'+x[2]+'</strong><span>'+x[3]+'</span></span></a>';});
   list.forEach(function(g,gi){var p=prog(g.id),max=3,st=starsOf(g.id);
     h+='<button class="tile" type="button" data-game="'+g.id+'"><span class="thumb" style="'+thumbStyle(g)+'">'+thumbImg(g.id)+'</span><span class="t"><strong>'+esc(g.name)+'</strong><span>'+esc(g.tagline)+'</span>'+
       (g.custom?'':'<span class="meter"><i style="width:'+(st/max*100)+'%"></i></span><span class="lvl"><span>'+st+' / '+max+' stars</span></span>')+'</span></button>';});
   if(dashOn)h+=dashTile;
-  h+='</div>';if(!list.length&&!blocksOn&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0)&&!(!filter||'serpent.io steer your serpent, eat the glowing pellets and outgrow everyone. snake'.indexOf(filter)>=0))h+='<p class="sub">No game matches that search.</p>';
+  h+='</div>';if(!list.length&&!blocksOn&&!(!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0)&&!extraShown)h+='<p class="sub">No game matches that search.</p>';
   view.innerHTML=h;
 }
 function gamePage(id){

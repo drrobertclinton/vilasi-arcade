@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>2048 | Vilasi Arcade</title>
+<meta name="description" content="2048: slide the tiles, join matching numbers and build the 2048 tile. Free in your browser on Vilasi Arcade.">
+<meta name="theme-color" content="#1b2150">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/chakra-petch-600.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Bungee';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/bungee.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/chakra-petch-600.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:700;font-display:swap;src:url(../fonts/chakra-petch-700.woff2) format('woff2')}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#1b2150;color:#fff;font:600 16px/1.35 'Chakra Petch',Verdana,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));touch-action:none;overflow:hidden}
+.top{--s:min(94vw,62vh,470px);width:var(--s);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ib{appearance:none;border:0;border-radius:10px;height:36px;padding:0 12px;background:#2c3a94;color:#fff;font:700 14px 'Chakra Petch',Verdana,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.ib:disabled{opacity:.4;cursor:default}
+.ib:focus-visible,.btn:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+h1{font:400 clamp(30px,9vw,44px)/1 'Bungee',Impact,sans-serif;margin:10px 0 0;color:#ffd84a;flex:1}
+.sc{background:#0e1440;border-radius:12px;padding:6px 12px;text-align:center;min-width:76px;font-size:12px;color:#b9c4ff;line-height:1.2}
+.sc b{display:block;font:400 20px/1.1 'Bungee',Impact,sans-serif;color:#fff}
+.row2{width:min(94vw,62vh,470px);display:flex;align-items:flex-end;gap:8px;margin:2px 0 10px}
+p.tip{margin:0;font-size:14px;color:#b9c4ff;width:min(94vw,62vh,470px);text-align:center;margin-top:10px}
+#board{--s:min(94vw,62vh,470px);--g:calc(var(--s)*0.024);--c:calc((var(--s) - var(--g)*5)/4);position:relative;width:var(--s);height:var(--s);background:#0e1440;border-radius:calc(var(--s)*0.035);touch-action:none}
+.cell,.tile{position:absolute;width:var(--c);height:var(--c);border-radius:calc(var(--s)*0.026)}
+.cell{background:#232c6e}
+.tile{display:flex;align-items:center;justify-content:center;font:400 calc(var(--c)*0.42)/1 'Bungee',Impact,sans-serif;color:#fff;transition:transform .11s ease-out;will-change:transform;left:var(--g);top:var(--g)}
+.tile.d3{font-size:calc(var(--c)*0.34)}.tile.d4{font-size:calc(var(--c)*0.27)}.tile.d5{font-size:calc(var(--c)*0.22)}
+.tile.new{animation:pop .14s ease-out}.tile.join{animation:bump .16s ease-out}
+@keyframes pop{from{scale:.2;opacity:.2}to{scale:1;opacity:1}}
+@keyframes bump{0%{scale:1}50%{scale:1.16}100%{scale:1}}
+.v2{background:#3d4aa8}.v4{background:#4a62d6}.v8{background:#2f8fe8}.v16{background:#1fb5c9}.v32{background:#22b96b}.v64{background:#7ac63a;color:#12203a}
+.v128{background:#ffd84a;color:#3a2a00}.v256{background:#ffb02e;color:#3a2000}.v512{background:#ff7a3c}.v1024{background:#f0486a}.v2048{background:#c14bff;box-shadow:0 0 22px rgba(193,75,255,.8)}.vbig{background:#101010;box-shadow:0 0 22px rgba(255,216,74,.7);color:#ffd84a}
+#msg{position:absolute;inset:0;border-radius:inherit;background:rgba(10,14,48,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;z-index:5}
+#msg[hidden]{display:none}
+#msg h2{font:400 clamp(22px,6.4vw,32px)/1.1 'Bungee',Impact,sans-serif;margin:0;color:#ffd84a}
+#msg p{margin:0;color:#b9c4ff}
+.btn{appearance:none;border:0;min-width:200px;height:50px;border-radius:14px;background:#22b96b;color:#fff;font:400 18px 'Bungee',Impact,sans-serif;cursor:pointer;box-shadow:0 5px 0 #14804a;padding:0 18px}
+.btn.alt{background:#2c3a94;box-shadow:0 5px 0 #1b2566;font-size:15px;height:44px}
+@media (max-height:520px){h1{font-size:26px;margin-top:0}.row2{margin-bottom:6px}p.tip{display:none}.top,.row2,#board{--s:min(94vw,66vh,470px)}.row2{width:min(94vw,66vh,470px)}.top{width:min(94vw,66vh,470px)}}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile.new,.tile.join{animation:none}}
+</style></head>
+<body>
+<div class="top"><a class="ib" href="../" aria-label="Back to all games">&larr; Games</a><button class="ib" id="new" type="button">New game</button><button class="ib" id="undo" type="button" disabled>Undo</button></div>
+<div class="row2"><h1>2048</h1><div class="sc">Score<b id="score">0</b></div><div class="sc">Best<b id="best">0</b></div></div>
+<div id="board" role="application" aria-label="2048 board. Use the arrow keys or swipe to slide the tiles.">
+  <div id="msg" hidden><h2 id="mt"></h2><p id="mp"></p><button class="btn" id="mb" type="button"></button><button class="btn alt" id="mb2" type="button" hidden>New game</button></div>
+</div>
+<p class="tip" id="tip">Use the arrow keys to slide the tiles. Two tiles with the same number join into one.</p>
+<div id="live" aria-live="polite" style="position:absolute;left:-9999px"></div>
+<script>
+(function(){
+'use strict';
+var N=4,board=document.getElementById('board'),$=function(id){return document.getElementById(id);};
+var grid,tiles,score=0,best=0,won=false,keep=false,over=false,prev=null,idSeq=1,pending=null;
+var KEY='vilasi_2048_v1';
+for(var i=0;i<N*N;i++){var c=document.createElement('div');c.className='cell';c.style.left='calc(var(--g) + '+(i%N)+'*(var(--c) + var(--g)))';c.style.top='calc(var(--g) + '+Math.floor(i/N)+'*(var(--c) + var(--g)))';board.appendChild(c);}
+function place(t){t.el.style.transform='translate(calc('+t.c+'*(var(--c) + var(--g))),calc('+t.r+'*(var(--c) + var(--g))))';}
+function paint(t){var v=t.v,d=String(v).length;t.el.className='tile '+(v<=2048?'v'+v:'vbig')+(d>=5?' d5':d===4?' d4':d===3?' d3':'');t.el.textContent=v;}
+function addTile(r,c,v,cls){var el=document.createElement('div'),t={id:idSeq++,r:r,c:c,v:v,el:el};paint(t);if(cls)el.classList.add(cls);place(t);board.appendChild(el);grid[r][c]=t;tiles.push(t);return t;}
+function empties(){var e=[];for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(!grid[r][c])e.push([r,c]);return e;}
+function spawn(){var e=empties();if(!e.length)return;var p=e[Math.floor(Math.random()*e.length)];addTile(p[0],p[1],Math.random()<0.9?2:4,'new');}
+function snapshot(){var g=[];for(var r=0;r<N;r++){g.push([]);for(var c=0;c<N;c++)g[r].push(grid[r][c]?grid[r][c].v:0);}return g;}
+function setGrid(g){flush();tiles.forEach(function(t){t.el.remove();});tiles=[];grid=[];for(var r=0;r<N;r++){grid.push([null,null,null,null]);}
+  for(r=0;r<N;r++)for(var c=0;c<N;c++)if(g[r][c])addTile(r,c,g[r][c]);}
+function flush(){if(!pending)return;clearTimeout(pending.timer);pending.fn();pending=null;}
+function canMove(){if(empties().length)return true;for(var r=0;r<N;r++)for(var c=0;c<N;c++){var v=grid[r][c].v;if((c<N-1&&grid[r][c+1].v===v)||(r<N-1&&grid[r+1][c].v===v))return true;}return false;}
+function hud(){$('score').textContent=score;if(score>best)best=score;$('best').textContent=best;$('undo').disabled=!prev||over;}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({g:snapshot(),s:score,b:best,w:won,k:keep}));}catch(e){}}
+function move(dir){ /* 0 left, 1 up, 2 right, 3 down */
+  if(over||(!$('msg').hidden))return false;flush();
+  var before={g:snapshot(),s:score,w:won,k:keep},moved=false,gone=[],joined=[],gain=0;
+  for(var line=0;line<N;line++){var cells=[];
+    for(var k=0;k<N;k++){var r=dir===0?line:dir===2?line:dir===1?k:N-1-k,c=dir===0?k:dir===2?N-1-k:line;if(grid[r][c])cells.push(grid[r][c]);}
+    var out=[],last=null;
+    for(k=0;k<cells.length;k++){var t=cells[k];if(last&&last.v===t.v&&!last.merged){last.merged=true;last.into=(last.into||0)+1;t.dest=out.length-1;t.dying=true;gone.push(t);joined.push(last);gain+=t.v*2;}else{t.dest=out.length;out.push(t);last=t;}}
+    for(k=0;k<N;k++){r=dir===0?line:dir===2?line:dir===1?k:N-1-k;c=dir===0?k:dir===2?N-1-k:line;grid[r][c]=null;}
+    for(k=0;k<cells.length;k++){t=cells[k];r=dir===0?line:dir===2?line:dir===1?t.dest:N-1-t.dest;c=dir===0?t.dest:dir===2?N-1-t.dest:line;if(t.r!==r||t.c!==c)moved=true;t.r=r;t.c=c;if(!t.dying)grid[r][c]=t;place(t);}
+  }
+  if(!moved){joined.forEach(function(t){t.merged=false;});return false;}
+  prev=before;score+=gain;
+  joined.forEach(function(t){t.v*=2;t.merged=false;});
+  tiles=tiles.filter(function(t){return !t.dying;});
+  var fn=function(){gone.forEach(function(t){t.el.remove();});joined.forEach(function(t){paint(t);t.el.classList.add('join');});};
+  pending={fn:fn,timer:setTimeout(function(){pending=null;fn();},110)};
+  spawn();hud();
+  var top=0;tiles.forEach(function(t){if(t.v>top)top=t.v;});
+  if(top>=2048&&!won){won=true;persist();setTimeout(function(){show('You made 2048!','Score '+score+'. Keep going and see how high you can get.','Keep going',true);},260);}
+  else if(!canMove()){over=true;hud();persist();setTimeout(function(){show('No more moves','You scored '+score+'. Your biggest tile was '+top+'.','Try again',false);},320);}
+  else persist();
+  if(gain)$('live').textContent='Score '+score;
+  return true;}
+function show(t,p,b,two){$('mt').textContent=t;$('mp').textContent=p;$('mb').textContent=b;$('mb2').hidden=!two;$('msg').hidden=false;try{$('mb').focus({preventScroll:true});}catch(e){}}
+function newGame(){flush();(tiles||[]).forEach(function(t){t.el.remove();});tiles=[];grid=[];for(var r=0;r<N;r++)grid.push([null,null,null,null]);score=0;won=false;keep=false;over=false;prev=null;$('msg').hidden=true;spawn();spawn();hud();persist();}
+function undo(){if(!prev||over)return;setGrid(prev.g);score=prev.s;won=prev.w;keep=prev.k;prev=null;$('msg').hidden=true;hud();persist();}
+$('new').addEventListener('click',function(){newGame();this.blur();});$('undo').addEventListener('click',function(){undo();this.blur();});
+$('mb').addEventListener('click',function(){if(over)newGame();else{keep=true;$('msg').hidden=true;persist();}});
+$('mb2').addEventListener('click',newGame);
+window.addEventListener('keydown',function(e){var m={ArrowLeft:0,ArrowUp:1,ArrowRight:2,ArrowDown:3,KeyA:0,KeyW:1,KeyD:2,KeyS:3}[e.code];
+  if(m!==undefined){e.preventDefault();move(m);}else if(e.code==='KeyZ'||e.code==='KeyU'){undo();}});
+var ts=null;
+board.addEventListener('touchstart',function(e){if(e.target.closest('button'))return;e.preventDefault();var t=e.changedTouches[0];ts={x:t.clientX,y:t.clientY,id:t.identifier};$('tip').textContent='Swipe to slide the tiles. Two tiles with the same number join into one.';},{passive:false});
+document.addEventListener('touchmove',function(e){if(ts)e.preventDefault();},{passive:false});
+document.addEventListener('touchend',function(e){if(!ts)return;for(var i=0;i<e.changedTouches.length;i++){var t=e.changedTouches[i];if(t.identifier!==ts.id)continue;var dx=t.clientX-ts.x,dy=t.clientY-ts.y;ts=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;move(Math.abs(dx)>Math.abs(dy)?(dx<0?0:2):(dy<0?1:3));}});
+document.addEventListener('touchcancel',function(){ts=null;});
+document.addEventListener('gesturestart',function(e){e.preventDefault();});
+if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)$('tip').textContent='Swipe to slide the tiles. Two tiles with the same number join into one.';
+/* boot: pick up a saved game */
+var ok=false;tiles=[];
+try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&Array.isArray(sv.g)&&sv.g.length===N){best=+sv.b||0;var good=sv.g.every(function(r){return Array.isArray(r)&&r.length===N&&r.every(function(v){return v===0||(v>=2&&v<=131072&&(v&(v-1))===0);});});
+  if(good&&sv.g.some(function(r){return r.some(function(v){return v>0;});})){setGrid(sv.g);score=+sv.s||0;won=!!sv.w;keep=!!sv.k;ok=true;if(!canMove()){over=true;show('No more moves','You scored '+score+'.','Try again',false);}hud();}}}catch(e){}
+if(!ok)newGame();
+window.G2048={grid:snapshot,set:function(g,s){over=false;won=false;keep=false;prev=null;$('msg').hidden=true;setGrid(g);score=s||0;hud();},move:move,flush:flush,get score(){return score;},get over(){return over;},get won(){return won;},undo:undo,newGame:newGame};
+})();
+</script>
+</body></html>
