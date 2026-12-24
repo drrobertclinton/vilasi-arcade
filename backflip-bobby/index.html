@@ -150,6 +150,8 @@ function finish(r){res=r;
   $('rs').innerHTML='<b>'+'\u2605'.repeat(r.stars)+'</b>'+'\u2605'.repeat(3-r.stars);
   $('rm').textContent=r.win?(r.flips+(r.flips===1?' flip':' flips')+' for '+r.score+' points.'+(r.stars<3?' Land straighter and closer to the yellow mark, or add a flip, for 3 stars.':'')):
     r.why==='crash'?'Bobby has to land on his feet. Let go a little sooner so he opens up.':r.why==='miss'?'Good landing, wrong spot. Watch the dotted line before you jump.':'You did '+r.flips+'. This level needs '+L.need+'. Hold longer to spin faster.';
+  if(!r.win){mode='done';$('flips').textContent=$('rt').textContent;$('flips').classList.add('on');var tip=$('rm').textContent,lv=li;
+    setTimeout(function(){if(mode==='done'&&res===r&&li===lv){loadLevel(lv);setHint(tip);}},1150);return;}
   var more=r.win&&li<LEVELS.length-1;$('rnext').hidden=!more;$('rnext').textContent='Next level';
   if(r.win&&li===LEVELS.length-1){$('rnext').hidden=true;if(r.stars===3)$('rm').textContent+=' That was the last level. You beat the game!';}
   $('res').hidden=false;$('hint').hidden=true;$('flips').classList.remove('on');mode='done';
