@@ -234,6 +234,7 @@ h2{font:700 19px/1.2 var(--body);margin:26px 0 12px}
 (function(){
 'use strict';
 var view=document.getElementById('view');
+var MAKER_ON=false; /* shows Create a Game and Made by Players on the home page. Turn on together with READY in create/api.js */
 var COLORS=[0x3d8bff,0xff4d5e,0x35d07f,0xffc93c,0xa56bff,0xff8a3c,0x22c9c2,0xff6fb5];
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var profile=store.get('va_profile',{name:'Player',color:COLORS[0]});
@@ -260,7 +261,7 @@ function home(filter){
   var dashOn=!filter||'vilasi dash jump to the beat with blip build your own levels'.indexOf(filter)>=0;
   if(blocksOn)h+='<a class="tile" href="blocks/" style="text-decoration:none"><span class="thumb">'+thumbImg('vilasi-blocks-world',true)+'</span><span class="t"><strong>Vilasi Blocks</strong><span>Explore a block world. Mine, craft, build and survive.</span></span></a>';
   if(dashOn){h+=dashTile;dashOn=false;}
-  var extraShown=0;[['serpent/','serpent-io','Serpent.io','Steer your serpent, eat the glowing pellets and outgrow everyone.','snake'],
+  var extraShown=0;(MAKER_ON?[['create/','create-a-game','Create a Game','Build your own obstacle course and send it in.','make maker build level'],['made/','made-by-players','Made by Players','Play obstacle courses built by other players.','community user courses']]:[]).concat([['serpent/','serpent-io','Serpent.io','Steer your serpent, eat the glowing pellets and outgrow everyone.','snake'],
     ['backflip-bobby/','backflip-bobby','Backflip Bobby','Jump off the roof, tuck, spin and land on your feet.','flip'],
     ['2048/','2048','2048','Slide the tiles and join matching numbers to build 2048.','puzzle numbers'],
     ['play/?g=brick-buster','brick-buster','Brick Buster','Bounce the ball and clear every brick.','breakout'],
@@ -275,7 +276,7 @@ function home(filter){
     ['play/?g=four-in-a-row','four-in-a-row','Four in a Row','Line up four discs before the computer does.','connect'],
     ['play/?g=memory-match','memory-match','Memory Match','Flip the cards and find every pair in time.','cards pairs'],
     ['play/?g=copy-cat','copy-cat','Copy Cat','Watch the pattern, then repeat it.','memory simon'],
-    ['play/?g=slide-15','slide-15','Slide 15','Slide the number tiles back into order.','puzzle']].forEach(function(x){
+    ['play/?g=slide-15','slide-15','Slide 15','Slide the number tiles back into order.','puzzle']]).forEach(function(x){
     if(filter&&(x[2]+' '+x[3]+' '+x[4]).toLowerCase().indexOf(filter)<0)return;extraShown++;
     h+='<a class="tile" href="'+x[0]+'" style="text-decoration:none"><span class="thumb">'+thumbImg(x[1])+'</span><span class="t"><strong>'+x[2]+'</strong><span>'+x[3]+'</span></span></a>';});
   list.forEach(function(g,gi){var p=prog(g.id),max=3,st=starsOf(g.id);
