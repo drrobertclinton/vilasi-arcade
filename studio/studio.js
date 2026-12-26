@@ -278,7 +278,6 @@ function nickname(fresh){var n=null;try{n=JSON.parse(localStorage.getItem('va_ni
 function sendNeed(){var e=curEntry();
   if(!game.parts.some(function(p){return p.t===T_FINISH;}))return 'First add a Finish pad, so the game can be won.';
   if(!TITLE.test(game.name)||game.name==='My Game'||game.name==='Sky Steps')return 'First give your game its own name, 3 to 24 letters or numbers. Type it in the box at the top.';
-  if(!(e&&e.beat))return 'First beat your own game: press Play and reach the Finish. That shows it can be done.';
   return '';}
 var statusAsked={};
 function paintSend(){var A=window.ArcadeAPI,e=curEntry(),m=$('shmsg'),go=$('shgo'),need=$('shneed'),sub=e&&e.sub;$('shnick').textContent=nickname();go.hidden=false;go.disabled=false;go.textContent='Send it in';$('shnickrow').hidden=false;need.hidden=true;

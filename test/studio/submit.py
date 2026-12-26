@@ -39,10 +39,10 @@ with sync_playwright() as p:
     b=p.chromium.launch(channel="chrome",headless=True,args=["--no-sandbox","--use-gl=swiftshader","--enable-unsafe-swiftshader"])
     ctx=b.new_context(viewport={"width":1100,"height":720});ctx.route("**/three.min.js",lambda r:r.fulfill(body=THREE,content_type="application/javascript"))
     pg=ctx.new_page();errs=[];pg.on("pageerror",lambda e:errs.append(str(e)))
-    # switched off (the live site until the server is set up)
+    # without the test database the page talks to the real one: sending is switched on
     pg.goto(B+"studio/");pg.wait_for_timeout(1300);pg.click("#phelp [data-close]");pg.click("#bshare");pg.wait_for_timeout(300)
     st=pg.evaluate("()=>({msg:document.getElementById('shmsg').textContent,go:getComputedStyle(document.getElementById('shgo')).display,link:document.getElementById('link').value})")
-    check("while sending is switched off, Share says so and still offers the link",'not switched on' in st['msg'] and st['go']=='none' and '?play#' in st['link'],st['msg'])
+    check("sending is switched on: Share explains it and still offers the link",'approves it' in st['msg'] and '?play#' in st['link'],st['msg'])
     # switched on, against the test server
     pg.goto(B+"studio/?emu="+EP);pg.wait_for_timeout(1300)
     same=pg.evaluate("()=>new Promise(ok=>{const s=document.createElement('script');s.src='pack.js';s.onload=()=>VS.encode(VS.example()).then(e=>StudioPack.decode(e).then(g=>StudioPack.encode(g).then(e2=>ok(e===e2&&JSON.stringify(g)===JSON.stringify(VS.example())&&StudioPack.OKG.test(e)))));document.head.appendChild(s)})")
@@ -52,10 +52,10 @@ with sync_playwright() as p:
     n0=st[2];pg.click("#shnew");n1=pg.evaluate("()=>document.getElementById('shnick').textContent");pg.click("#pshare [data-close]")
     pg.evaluate("()=>{const i=document.getElementById('name');i.value='Tower Run';i.dispatchEvent(new Event('change'))}");pg.click("#bshare");pg.wait_for_timeout(200)
     st=pg.evaluate("()=>[document.getElementById('shneed').textContent,document.getElementById('shgo').disabled]")
-    check("New name rolls another maker name; a named game must be beaten by its maker before sending",'beat your own game' in st[0] and st[1],[n0,n1,st]);pg.click("#pshare [data-close]")
+    check("New name rolls another maker name; a named game with a Finish can be sent without beating it first",not st[1] and n0!=n1,[n0,n1,st]);pg.click("#pshare [data-close]")
     pg.evaluate("()=>{VS.manual(true);VS.play()}");r=pg.evaluate(BOT,4000);pg.evaluate("()=>{document.getElementById('wback').click();VS.manual(false)}")
     pg.click("#bshare");pg.wait_for_timeout(200);dis=pg.evaluate("()=>document.getElementById('shgo').disabled")
-    check("after beating it, Send it in is ready",r["mode"]=="won" and not dis,[r["mode"],dis]);pg.screenshot(path=OUT+"/share.png")
+    check("after beating it, Send it in is still ready",r["mode"]=="won" and not dis,[r["mode"],dis]);pg.screenshot(path=OUT+"/share.png")
     pg.click("#shgo");pg.wait_for_timeout(1200);msg=pg.evaluate("()=>document.getElementById('shmsg').textContent")
     code,subs=req('GET','subs3',auth=AD);ids=list((subs or {}).keys())
     ok=code==200 and len(ids)==1 and subs[ids[0]]['s']=='new' and subs[ids[0]]['t']=='Tower Run' and subs[ids[0]]['by']==n1
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{VS.manual(true);VS.play()}");pg.evaluate(BOT,4000);pg.evaluate("()=>{document.getElementById('wback').click();VS.manual(false)}")
     pg.click("#bshare");pg.wait_for_timeout(300);pg.click("#shgo");pg.wait_for_timeout(1200)
     code,subs=req('GET','subs3',auth=AD);new=[k for k in subs if k!=ids[0]]
-    check("after a change (and beating it again) a new version can be sent",len(new)==1 and subs[new[0]]['s']=='new',list(subs.keys()))
+    check("after a change a new version can be sent",len(new)==1 and subs[new[0]]['s']=='new',list(subs.keys()))
     rv.click("button:text-is('Refresh')");rv.wait_for_timeout(1200);rv.click(".tile button:text-is('Send back')");rv.wait_for_timeout(200);rv.fill("textarea","Add a checkpoint in the middle");rv.click(".panel .btn:text-is('Send back')");rv.wait_for_timeout(1200)
     pg.reload();pg.wait_for_timeout(1300);pg.click("#bshare");pg.wait_for_timeout(900);msg=pg.evaluate("()=>document.getElementById('shmsg').textContent")
     check("when a reviewer sends it back, the maker sees the note",'sent back' in msg and 'Add a checkpoint in the middle' in msg,msg)
