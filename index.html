@@ -234,7 +234,7 @@ h2{font:700 19px/1.2 var(--body);margin:26px 0 12px}
 (function(){
 'use strict';
 var view=document.getElementById('view');
-var MAKER_ON=false; /* shows Create a Game and Made by Players on the home page. Turn on together with READY in create/api.js */
+var MAKER_ON=true; /* shows Create a Game and Made by Players on the home page. Turn on together with READY in create/api.js */
 var COLORS=[0x3d8bff,0xff4d5e,0x35d07f,0xffc93c,0xa56bff,0xff8a3c,0x22c9c2,0xff6fb5];
 var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var profile=store.get('va_profile',{name:'Player',color:COLORS[0]});

@@ -3,7 +3,7 @@
    Turn it on only after server/database.rules.json is published and Google sign-in is on for the review page. */
 (function(){
 'use strict';
-var READY=false,AUTH={apiKey:'',authDomain:'vilasi-arcade.firebaseapp.com',projectId:'vilasi-arcade'},DB='https://vilasi-arcade-default-rtdb.firebaseio.com',NS='',token=null,me=null;
+var READY=true,AUTH={apiKey:'AIzaSyCrWY3Q_CZWZa2sKg4H9RWmI8PL35JJuUs',authDomain:'vilasi-arcade.firebaseapp.com',projectId:'vilasi-arcade'},DB='https://vilasi-arcade-default-rtdb.firebaseio.com',NS='',token=null,me=null;
 var local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),emu=false;
 if(local&&/[?&]emu=/.test(location.search)){emu=true;READY=true;DB='http://127.0.0.1:'+/[?&]emu=(\d+)/.exec(location.search)[1];NS='ns=vilasi-arcade-default-rtdb';}
 function call(path,opt,q){
