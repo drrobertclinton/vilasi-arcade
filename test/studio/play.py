@@ -113,7 +113,7 @@ with sync_playwright() as p:
     pg3,errs3=page(b,viewport={"width":900,"height":600});pg3.goto(URL+"?play#zAAAAnotagame");pg3.wait_for_timeout(1200)
     check("a broken link shows a clear message instead of a blank page",pg3.evaluate("()=>!document.getElementById('err').hidden"))
     bad=pg.evaluate("""()=>VS.encode({name:'x',sky:0,grav:0,parts:[]}).then(()=>{const raw=JSON.stringify([1,'<img src=x onerror=alert(1)>',99,-5,[0,1e9,'a',null,-3,999,0,77],[8,0,0,0,1,1,1,0],[8,5,0,0,1,1,1,0],'junk']);return VS.decode('j'+btoa(raw).replace(/=+$/,''))}).then(g=>g)""")
-    check("a tampered link is cleaned up: safe name, numbers kept in range, only one Start",'<' not in bad["name"] and bad["sky"]==3 and bad["grav"]==0 and bad["parts"][0]["x"]==120 and bad["parts"][0]["w"]==1 and bad["parts"][0]["h"]==40 and len([q for q in bad["parts"] if q["t"]==8])==1,bad)
+    check("a tampered link is cleaned up: safe name, numbers kept in range, only one Start",'<' not in bad["name"] and bad["sky"]==3 and bad["grav"]==0 and bad["parts"][0]["x"]==120 and bad["parts"][0]["w"]==0.25 and bad["parts"][0]["h"]==40 and len([q for q in bad["parts"] if q["t"]==8])==1,bad)
     nm=pg.evaluate("()=>{const i=document.getElementById('name');i.value='shit game';i.dispatchEvent(new Event('change'));return VS.game.name}")
     check("rude words are not accepted as a game name",nm=="My Game",nm)
     # saving

@@ -40,6 +40,8 @@ button,input{font:inherit;color:inherit}
 #sel[hidden]{display:none}
 #sel .lab{font-size:12px;color:#b9c4ff;min-width:44px;flex:none}
 #sel .ib{height:34px;min-width:34px;padding:0 9px;background:#2c3a94}
+#sel .ib.on{background:#ffd84a;color:#1b2150}
+#sel .val{min-width:30px}
 #sel .val{min-width:22px;text-align:center;flex:none}
 #sel .ib.del{background:#e83f4c}
 .panel{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,14,48,.72);overflow:auto;touch-action:pan-y}
@@ -98,7 +100,7 @@ h1{font:400 clamp(24px,7vw,36px)/1.05 'Bungee',Impact,sans-serif;margin:0 0 6px;
 
 <div class="panel" id="phelp" hidden><div class="card"><h1>Vilasi Studio</h1><p class="tag">Build your own 3D game, then play it.</p>
   <ul class="how"><li><b>Build:</b> pick a part at the bottom, then tap where you want it. Tap the side or top of a part to stack onto it.</li>
-  <li><b>Edit:</b> tap a part to move it, resize it, recolor it, copy it or delete it. You can also drag it.</li>
+  <li><b>Edit:</b> tap a part to move it, resize it, recolor it, copy it or delete it. Pick Move, Stretch or Turn, then drag the part: slide it, pull any side to any size, or spin and tilt it to any angle. Tilt a block to make a ramp.</li>
   <li><b>Look around:</b> drag to turn, pinch or scroll to zoom, two fingers (or right mouse button) to slide.</li>
   <li><b>Play:</b> press Play to try your game. Reach the gold Finish pad to win.</li>
   <li><b>Share:</b> press Share to get a link anyone can play.</li></ul>
@@ -116,5 +118,5 @@ h1{font:400 clamp(24px,7vw,36px)/1.05 'Bungee',Impact,sans-serif;margin:0 0 6px;
   <button class="btn" id="wagain" type="button">Play again</button><button class="btn alt" id="wback" type="button">Back to building</button></div></div>
 <div id="err" hidden><div class="card"><h1>Something went wrong</h1><p class="tag" id="errm"></p><a class="btn alt" href="../">All games</a></div></div>
 <script src="../create/api.js?v=3"></script>
-<script src="studio.js?v=4"></script>
+<script src="studio.js?v=5"></script>
 </body></html>
