@@ -54,7 +54,7 @@ function example(){var P=[{t:T_BLOCK,x:-6,y:0,z:-4,w:12,h:1,d:10,c:7},{t:T_SPAWN
 
 /* ---------- storage ---------- */
 var store={games:[],cur:null},playOnly=false;
-function loadStore(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.games)){store.games=s.games.filter(function(x){return x&&typeof x.id==='string'&&Array.isArray(x.data);}).slice(0,40);store.cur=s.cur;}}catch(e){}}
+function loadStore(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.games)){store.sent=Array.isArray(s.sent)?s.sent.filter(function(t){return typeof t==='number';}).slice(-20):[];store.games=s.games.filter(function(x){return x&&typeof x.id==='string'&&Array.isArray(x.data);}).slice(0,40);store.cur=s.cur;}}catch(e){}}
 function saveStore(){try{localStorage.setItem(KEY,JSON.stringify(store));return true;}catch(e){return false;}}
 function newId(){return 'g'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);}
 function saveCur(){if(playOnly)return;var e=store.games.filter(function(x){return x.id===store.cur;})[0];if(!e){e={id:newId()};store.cur=e.id;store.games.unshift(e);}e.name=game.name;e.data=pack(game);e.ts=Date.now();saveStore();}
@@ -95,7 +95,8 @@ function applySky(){var s=SKIES[game.sky];scene.background=new THREE.Color(s.top
 
 /* ---------- undo ---------- */
 function snap(){return JSON.stringify(pack(game));}
-function commit(before){if(before===undefined)return;undoS.push(before);if(undoS.length>60)undoS.shift();redoS=[];saveCur();ui();}
+function curEntry(){return store.games.filter(function(x){return x.id===store.cur;})[0]||null;}
+function commit(before){if(before===undefined)return;undoS.push(before);if(undoS.length>60)undoS.shift();redoS=[];saveCur();var e=curEntry();if(e&&e.beat){e.beat=false;saveStore();}ui();}
 function restore(s){var n=game.name;game=unpack(JSON.parse(s));sel=-1;syncAll();saveCur();ui();$('name').value=game.name;}
 function undo(){if(!undoS.length)return;redoS.push(snap());restore(undoS.pop());}
 function redo(){if(!redoS.length)return;undoS.push(snap());restore(redoS.pop());}
@@ -184,7 +185,7 @@ function stepPlay(dt){
   for(i=0;i<coins.length;i++){var c=coins[i];if(c.got)continue;var dx=c.x-p.x,dy=c.y-(p.y+0.9),dz=c.z-p.z;if(dx*dx+dy*dy+dz*dz<1.3){c.got=true;p.coins++;meshes[c.i].visible=false;sfx('good');}}
   var hs=Math.hypot(p.vx,p.vz);if(hs>0.6){var ty=Math.atan2(p.vx,p.vz),d=ty-p.yaw;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;p.yaw+=d*Math.min(1,dt*12);p.walk+=dt*hs*1.4;}
 }
-function win(){won=true;mode='won';sfx('win');$('wtime').textContent=pl.t.toFixed(1);$('wcoin').textContent=pl.coins+(coins.length?' / '+coins.length:'');$('wdie').textContent=pl.deaths;
+function win(){won=true;mode='won';sfx('win');if(!playOnly){var be=curEntry();if(be&&!be.beat){be.beat=true;saveStore();}}$('wtime').textContent=pl.t.toFixed(1);$('wcoin').textContent=pl.coins+(coins.length?' / '+coins.length:'');$('wdie').textContent=pl.deaths;
   $('wm').textContent=playOnly?'You beat '+game.name+'.':'Your game works from start to finish.';$('wback').textContent=playOnly?'Make your own game':'Back to building';$('pwin').hidden=false;ui();}
 function hud(){if(mode!=='play'){$('phud').hidden=true;return;}$('phud').hidden=false;$('phud').innerHTML='Time<b>'+pl.t.toFixed(1)+'</b>'+(coins.length?' Coins<b>'+pl.coins+'/'+coins.length+'</b>':'');}
 
@@ -235,7 +236,31 @@ function listGames(){var L=$('glist');L.innerHTML='';if(!store.games.length){L.a
 function resetEditor(){sel=-1;undoS=[];redoS=[];$('name').value=game.name;frameCam();syncAll();ui();}
 function frameCam(){var sp=game.parts.filter(function(p){return p.t===T_SPAWN;})[0]||game.parts[0];if(sp){ec.tx=sp.x+sp.w/2;ec.ty=sp.y+2;ec.tz=sp.z+sp.d/2-6;}ec.yaw=0.6;ec.pitch=0.62;ec.dist=34;}
 function seg(id,names,get,set){var box=$(id);box.innerHTML='';names.forEach(function(n,i){var b=btn(n,function(){var before=snap();set(i);applySky();commit(before);seg(id,names,get,set);},get()===i?'on':'');box.appendChild(b);});}
-function share(){openPanel('pshare');$('link').value='Making the link...';encode(game).then(function(s){$('link').value=location.origin+location.pathname+'?play#'+s;});}
+/* ---------- sending a game in for approval ---------- */
+var W1='Happy Brave Speedy Clever Sunny Mighty Jolly Lucky Zippy Cosmic Bouncy Turbo Super Swift Merry Golden'.split(' '),W2='Otter Falcon Panda Comet Tiger Rocket Turtle Dolphin Badger Puffin Gecko Koala Wizard Pirate Robot Yeti'.split(' '),NICK=/^[A-Z][a-z]{2,9} [A-Z][a-z]{2,9} [0-9]{1,2}$/,TITLE=/^[A-Za-z0-9 '!?&-]{3,24}$/;
+function rollNick(){var r=function(n){return Math.floor(Math.random()*n);};return W1[r(W1.length)]+' '+W2[r(W2.length)]+' '+(1+r(99));}
+function nickname(fresh){var n=null;try{n=JSON.parse(localStorage.getItem('va_nick')||'null');}catch(e){}if(fresh||typeof n!=='string'||!NICK.test(n)){n=rollNick();try{localStorage.setItem('va_nick',JSON.stringify(n));}catch(e){}}return n;}
+function sendNeed(){var e=curEntry();
+  if(!game.parts.some(function(p){return p.t===T_FINISH;}))return 'First add a Finish pad, so the game can be won.';
+  if(!TITLE.test(game.name)||game.name==='My Game'||game.name==='Sky Steps')return 'First give your game its own name, 3 to 24 letters or numbers. Type it in the box at the top.';
+  if(!(e&&e.beat))return 'First beat your own game: press Play and reach the Finish. That shows it can be done.';
+  return '';}
+var statusAsked={};
+function paintSend(){var A=window.ArcadeAPI,e=curEntry(),m=$('shmsg'),go=$('shgo'),need=$('shneed'),sub=e&&e.sub;$('shnick').textContent=nickname();go.hidden=false;go.disabled=false;go.textContent='Send it in';$('shnickrow').hidden=false;need.hidden=true;
+  if(!A||!A.ready){m.textContent='Sending games in to go on the website is not switched on yet. For now you can share with a link.';go.hidden=true;$('shnickrow').hidden=true;return;}
+  if(sub&&sub.s==='new'){m.textContent='Sent! Your game is waiting for a grown-up at Vilasi Arcade to approve it. Check back here later.';go.hidden=true;$('shnickrow').hidden=true;
+    if(!statusAsked[sub.id]){statusAsked[sub.id]=1;A.status(sub.id).then(function(v){if(v&&v.s&&curEntry()===e){sub.s=v.s;sub.note=String(v.note||'').slice(0,300);saveStore();paintSend();}},function(){});}return;}
+  if(sub&&sub.s==='ok'){m.textContent='Approved! Your game is on the website under Made by Players. If you change it, you can send in the new version.';go.textContent='Send in a new version';}
+  else if(sub&&sub.s){m.textContent=({back:'Your game was sent back',no:'Your game was not approved',down:'Your game was taken off the website'}[sub.s]||'Your game was sent back')+(sub.note?': "'+sub.note+'"':'.')+' Change it, then send it in again.';go.textContent='Send it in again';}
+  else m.textContent='Send your game in to Vilasi Arcade. When a grown-up there approves it, it goes on the website for everyone to play.';
+  var n=sendNeed();if(n){need.textContent=n;need.hidden=false;go.disabled=true;}
+  else if(sub&&sub.s&&sub.sent&&sub.sent===JSON.stringify(e.data)){need.textContent='This is the same version you already sent. Change something first.';need.hidden=false;go.disabled=true;}}
+function sendIn(){var A=window.ArcadeAPI,e=curEntry(),m=$('shmsg'),go=$('shgo');if(!A||!A.ready||!e||sendNeed())return;
+  var day=Date.now()-864e5;store.sent=(store.sent||[]).filter(function(t){return t>day;});if(store.sent.length>=6){m.textContent='You have sent in a lot of games today. Try again tomorrow.';return;}
+  go.disabled=true;go.textContent='Sending...';
+  encode(game).then(function(g){if(g.length>12000)throw new Error('big');return A.submit3(g,game.name,nickname());}).then(function(id){e.sub={id:id,s:'new',sent:JSON.stringify(e.data)};store.sent.push(Date.now());saveStore();sfx('good');paintSend();},
+    function(err){go.disabled=false;go.textContent='Send it in';m.textContent=err&&err.message==='big'?'This game is too big to send. Take out some parts and try again.':'That did not send. Check your internet and try again.';});}
+function share(){openPanel('pshare');paintSend();$('link').value='Making the link...';encode(game).then(function(s){$('link').value=location.origin+location.pathname+'?play#'+s;});}
 
 /* ---------- pointer input ---------- */
 var ptr={},drag=null,pinch=null,look=null,stickId=null;
@@ -287,7 +312,7 @@ function boot(){
   $('undo').addEventListener('click',undo);$('redo').addEventListener('click',redo);
   $('bmenu').addEventListener('click',function(){listGames();openPanel('pmenu');});$('bset').addEventListener('click',function(){
     seg('skyseg',SKIES.map(function(s){return s.n;}),function(){return game.sky;},function(i){game.sky=i;});seg('gravseg',GRAVS.map(function(s){return s.n;}),function(){return game.grav;},function(i){game.grav=i;});openPanel('pset');});
-  $('bshare').addEventListener('click',share);$('bhelp').addEventListener('click',function(){openPanel('phelp');});
+  $('bshare').addEventListener('click',share);$('shgo').addEventListener('click',sendIn);$('shnew').addEventListener('click',function(){nickname(true);paintSend();});$('bhelp').addEventListener('click',function(){openPanel('phelp');});
   $('lcopy').addEventListener('click',function(){var t=$('link').value,ok=function(){$('lcopy').textContent='Copied!';},no=function(){$('link').select();$('lcopy').textContent='Press and hold the link to copy';};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,no);else no();});
   [].forEach.call(document.querySelectorAll('[data-close]'),function(b){b.addEventListener('click',function(){b.closest('.panel').hidden=true;$('lcopy').textContent='Copy link';});});

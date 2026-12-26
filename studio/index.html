@@ -106,10 +106,15 @@ h1{font:400 clamp(24px,7vw,36px)/1.05 'Bungee',Impact,sans-serif;margin:0 0 6px;
 <div class="panel" id="pmenu" hidden><div class="card"><h1>My games</h1><p class="tag">Saved on this device.</p><div class="list" id="glist"></div>
   <button class="btn" id="gnew" type="button">New game</button><button class="btn alt" id="gex" type="button">Start from the example game</button><button class="btn alt" data-close type="button">Close</button></div></div>
 <div class="panel" id="pset" hidden><div class="card"><h1>Settings</h1><p class="tag">Sky</p><div class="seg" id="skyseg"></div><p class="tag">Gravity</p><div class="seg" id="gravseg"></div><button class="btn alt" data-close type="button">Done</button></div></div>
-<div class="panel" id="pshare" hidden><div class="card"><h1>Share your game</h1><p class="tag">Anyone with this link can play it. The link holds the whole game, so make a new link after you change something.</p>
-  <input id="link" readonly aria-label="Link to your game"><button class="btn" id="lcopy" type="button">Copy link</button><button class="btn alt" data-close type="button">Close</button></div></div>
+<div class="panel" id="pshare" hidden><div class="card"><h1>Share your game</h1>
+  <p class="tag" id="shmsg" role="status"></p><p class="tag" id="shneed" style="color:#ffd84a" hidden></p>
+  <p class="tag" id="shnickrow">Your maker name: <b id="shnick" style="color:#fff"></b> <button class="ib" id="shnew" type="button" style="height:30px;margin-left:6px">New name</button></p>
+  <button class="btn" id="shgo" type="button">Send it in</button>
+  <p class="tag" style="margin-top:16px">Or show a friend with a link. Anyone with the link can play it. Make a new link after you change something.</p>
+  <input id="link" readonly aria-label="Link to your game"><button class="btn alt" id="lcopy" type="button">Copy link</button><button class="btn alt" data-close type="button">Close</button></div></div>
 <div class="panel" id="pwin" hidden><div class="card"><h1 id="wt">You finished!</h1><p class="tag" id="wm"></p><div class="stats"><div><b id="wtime">0</b>Seconds</div><div><b id="wcoin">0</b>Coins</div><div><b id="wdie">0</b>Restarts</div></div>
   <button class="btn" id="wagain" type="button">Play again</button><button class="btn alt" id="wback" type="button">Back to building</button></div></div>
 <div id="err" hidden><div class="card"><h1>Something went wrong</h1><p class="tag" id="errm"></p><a class="btn alt" href="../">All games</a></div></div>
-<script src="studio.js?v=3"></script>
+<script src="../create/api.js?v=2"></script>
+<script src="studio.js?v=4"></script>
 </body></html>

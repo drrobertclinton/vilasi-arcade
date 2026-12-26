@@ -12,3 +12,9 @@ The website at https://vilasiarcade.com. Nine 3D browser games, playable alone o
 - `server/database.rules.json` is the full rule set for the shared database, parties and ideas included. Publish the whole file.
 - To switch submissions on: publish the rules, turn on Google sign-in, fill in the web key in `create/api.js`, add each reviewer's ID under `admins` as `true`, then set `READY` in `create/api.js` and `MAKER_ON` in `index.html` to true.
 - Tests: `node test/create/solve.js` and `python3 test/create/play.py <database emulator port>`.
+
+## Vilasi Studio
+
+- `studio/` is the 3D game maker (blocks and ready-made parts, no code). `studio/pack.js` is the shared reader for studio games used by `review/` and `made/`.
+- Share in the studio sends a game in for approval through the same `create/api.js` (`subs3`, `made3` and `status` in the database). It stays off until `READY` is true, like Create a Game.
+- Tests: `python3 test/studio/play.py`, `python3 test/studio/after_other_game.py .` and `python3 test/studio/submit.py <database emulator port>`.

@@ -13,9 +13,13 @@ function call(path,opt,q){
 }
 function newId(){var s='',a=new Uint8Array(12);crypto.getRandomValues(a);for(var i=0;i<12;i++)s+='abcdefghijkmnpqrstuvwxyz23456789'[a[i]%32];return s;}
 function rows(o){return Object.keys(o||{}).map(function(k){var v=o[k];v.id=k;return v;}).filter(function(v){return window.Course.valid(v);}).sort(function(a,b){return b.at-a.at;});}
+/* games made in Vilasi Studio (3D): t title, by maker name, g the packed game */
+function rows3(o){return Object.keys(o||{}).map(function(k){var v=o[k]||{};v.id=k;v.k3=true;return v;}).filter(function(v){return typeof v.t==='string'&&typeof v.by==='string'&&typeof v.g==='string'&&/^[jz][A-Za-z0-9_-]{10,12000}$/.test(v.g)&&typeof v.at==='number';}).sort(function(a,b){return b.at-a.at;});}
 function script(u){return new Promise(function(ok,no){var s=document.createElement('script');s.src=u;s.async=false;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
 var A=window.ArcadeAPI={get ready(){return READY;},keep:function(h){return emu?h+(h.indexOf('?')<0?'?':'&')+/emu=\d+/.exec(location.search)[0]:h;},
   submit:function(c,title,by){var id=newId();return call('subs/'+id,{method:'PUT',body:JSON.stringify({t:title,by:by,st:c.st,w:c.w,d:c.d,s:'new',at:{'.sv':'timestamp'}})}).then(function(){return id;});},
+  submit3:function(g,title,by){var id=newId();return call('subs3/'+id,{method:'PUT',body:JSON.stringify({t:title,by:by,g:g,s:'new',at:{'.sv':'timestamp'}})}).then(function(){return id;});},
+  made3:function(before){return call('made3',null,'orderBy="at"&limitToLast=24'+(before?'&endAt='+(before-1):'')).then(rows3);},
   status:function(id){return /^[a-z0-9]{12}$/.test(id)?call('status/'+id):Promise.resolve(null);},
   made:function(before){return call('made',null,'orderBy="at"&limitToLast=24'+(before?'&endAt='+(before-1):'')).then(rows);},
   one:function(id){return /^[a-z0-9]{12}$/.test(id)?call('made/'+id).then(function(v){if(!v)return null;v.id=id;return window.Course.valid(v)?v:null;}):Promise.resolve(null);},
@@ -28,6 +32,8 @@ var A=window.ArcadeAPI={get ready(){return READY;},keep:function(h){return emu?h
   signOut:function(){token=null;me=null;return emu?Promise.resolve():window.firebase.auth().signOut();},
   isAdmin:function(){return call('admins/'+me.uid,{admin:true}).then(function(v){return v===true;},function(){return false;});},
   queue:function(){return call('subs',{admin:true},'orderBy="at"&limitToLast=300').then(rows);},
+  queue3:function(){return call('subs3',{admin:true},'orderBy="at"&limitToLast=300').then(rows3);},
+  decide3:function(c,s,note){var up={};up['subs3/'+c.id+'/s']=s;up['status/'+c.id]={s:s};if(note)up['status/'+c.id].note=note;up['made3/'+c.id]=s==='ok'?{t:c.t,by:c.by,g:c.g,at:{'.sv':'timestamp'}}:null;return call('',{method:'PATCH',admin:true,body:JSON.stringify(up)});},
   decide:function(c,s,note){var up={};up['subs/'+c.id+'/s']=s;up['status/'+c.id]={s:s};if(note)up['status/'+c.id].note=note;up['made/'+c.id]=s==='ok'?{t:c.t,by:c.by,st:c.st,w:c.w,d:c.d,at:{'.sv':'timestamp'}}:null;return call('',{method:'PATCH',admin:true,body:JSON.stringify(up)});}
 };
 function use(u){me={uid:u.uid,name:u.displayName||''};token=function(){return u.getIdToken();};return me;}
