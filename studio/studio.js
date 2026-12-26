@@ -343,5 +343,8 @@ function draw(dt){
   stars.position.copy(cam.position);R.render(scene,cam);}
 function frame(ts){if(!manual){var dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='play'){pacc+=dt;var n=0;while(pacc>=FIX&&n<5&&mode==='play'){stepPlay(FIX);pacc-=FIX;n++;}if(n===5)pacc=0;hud();}draw(dt);}requestAnimationFrame(frame);}
 document.addEventListener('visibilitychange',function(){last=performance.now();pacc=0;});
-var sc=document.createElement('script');sc.src=THREE_URL;sc.crossOrigin='anonymous';sc.onload=boot;sc.onerror=function(){fail('The 3D engine could not load. Check your connection and try again.');};document.head.appendChild(sc);
+/* load the 3D library the same way the other arcade games do (a plain script tag, so the site's saved copy can be used); if that fails, try once more straight from the network */
+function loadThree(url,again){var sc=document.createElement('script');sc.src=url;sc.onload=boot;
+  sc.onerror=function(){if(again)loadThree(THREE_URL+'?fresh=1',false);else fail('The 3D engine could not load. Check your connection and try again.');};document.head.appendChild(sc);}
+loadThree(THREE_URL,true);
 })();
